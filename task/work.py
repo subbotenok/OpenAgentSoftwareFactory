@@ -53,8 +53,13 @@ def claim(items, args):
         return f"{item.id} is yours"
     if qa.kind(item) and not qa.is_scenario_work(item):
         return qa.start(items, find(store.load(), item.id))
-    place = repo.worktree(item.id, f"task/{item.id}", repo.target(item))
-    return f"{item.id} is yours; work in {place}, compare with {repo.target(item)}"
+    target = repo.target(item)
+    place = repo.worktree(item.id, f"task/{item.id}", target)
+    said = f"{item.id} is yours; work in {place}, compare with {target}"
+    fresh = item.status in DEVELOPMENT and repo.contains(target, f"task/{item.id}")
+    if fresh and (files := repo.bring_develop(place, target)):
+        said += f"\n{target} is without the latest develop, because of: {', '.join(files)}"
+    return said
 
 
 def _claimed(items, args):

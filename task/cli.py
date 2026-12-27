@@ -8,8 +8,8 @@ from task import holds, planning, release, repo, sprint, store, views, work
 from task.rules import COMMANDS, READING, ROLES, Refused
 
 
-def init(_items, _args):
-    store.init()  # commits its settings, which `develop` should start with
+def init(_items, args):
+    store.init(args.prefix)  # commits its settings, which `develop` should start with
     repo.init()
     return "ready"
 
@@ -48,7 +48,9 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
             added.add_argument(argument)
         return added
 
-    command("init", "set up the tracker and `develop` in this project", init)
+    command("init", "set up the tracker and `develop` in this project", init).add_argument(
+        "--prefix", help="start of every task id, for good; the folder's name if left out"
+    )
     add = command("add", "add an epic, a task, a subtask or a scenario", planning.add, "title")
     add.add_argument("--epic", action="store_true")
     add.add_argument("--parent")
@@ -69,12 +71,13 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     )
     propose.add_argument("--goal")
     propose.add_argument("--parent")
-    command(
+    approve = command(
         "approve",
         "the user agreed to a Draft, or to an epic with its Drafts",
         planning.approve,
         "id",
     )
+    approve.add_argument("--parent", metavar="EPIC", help="the epic that a proposal joins")
     command(
         "answer", "pass on the user's answer to an open question", planning.answer, "id", "note"
     )
@@ -110,9 +113,11 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     give_pass.add_argument("--minor", action="append", default=[], metavar="FINDING")
     give_pass.set_defaults(blocking=[], repeat=[])
     hold = command("hold", "wait for a condition that can be checked", work.hold, "id")
-    for name in ("--reason", "--until", "--why"):
-        hold.add_argument(name, required=True)
-    command("resume", "go on after a hold", holds.resume, "id")
+    hold.add_argument("--reason", required=True)
+    hold.add_argument("--until", required=True, help=holds.CONDITIONS)
+    hold.add_argument("--why", required=True, help="why the condition can be met")
+    resume = command("resume", "go on after a hold", holds.resume, "id")
+    resume.add_argument("--note", help="what the user decided or did, after user:...")
 
     steps = commands.add_parser("sprint", help="plan, extend or close a sprint").add_subparsers(
         required=True
@@ -145,6 +150,9 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
 
 def main(argv):
     args = _parser().parse_args(argv)
+    if args.command == "about":  # has to work anywhere
+        print(views.about())
+        return 0
     try:
         os.chdir(repo.root())  # the caller may stand in a worktree that this command removes
         if args.role is None and args.command not in ("init", *READING):

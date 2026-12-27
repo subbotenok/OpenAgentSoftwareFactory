@@ -150,3 +150,8 @@ def test_corrected_tests_may_pass_when_the_code_exists(project, tdd):
     project.do("tdd", "submit", tdd, "--note", "corrected")
     project.do("developer", "claim", tdd)
     project.do("developer", "submit", tdd)
+
+
+def test_a_change_to_tests_alone_needs_no_code(project, claimed):
+    write(project.worktree(claimed), {"tests/test_log.sh": GOOD["tests/test_log.sh"]})
+    project.do("developer", "submit", claimed)

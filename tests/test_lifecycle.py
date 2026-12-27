@@ -1,8 +1,10 @@
 """Verifies sections 3, 4 and 6 of the design: from idea to development."""
 
+import shutil
 import threading
 
 import pytest
+from conftest import git, write
 
 from task import store
 from task.cli import main
@@ -169,3 +171,60 @@ def test_the_board_says_what_a_waiting_entry_waits_for(project):
     board = project.do("main", "board").splitlines()
     line = next(line for line in board if "Test group" in line)
     assert f"waits for {task} (Ready for Dev)" in line
+
+
+def test_the_main_folder_shows_develop(project):
+    """The settings and documents that `task` and the Architect read are those of `develop`."""
+    assert git(project.root, "branch", "--show-current") == "develop"
+
+
+def test_a_task_starts_with_the_work_of_the_group_it_depends_on(project):
+    epic = project.epic()
+    first = project.routed(epic, "First", group="one")
+    second = project.routed(epic, "Second", "--depends", first, group="two")
+    other = project.routed(epic, "Other", group="two")
+    project.reviewed(other)  # the second group has work of its own by now
+    project.reviewed(first, {"src/first.sh": "true\n"})
+    entry = next(i for i in store.load().values() if i.title == "Write scenarios for group one")
+    project.do("qa", "claim", entry.id)
+    write(project.worktree(entry.id), {"qa/scenarios/one.md": f"Covers {first} AC-1\n"})
+    project.do("qa", "submit", entry.id)
+    test = next(i for i in store.load().values() if i.title == "Test group one")
+    project.do("qa", "claim", test.id)
+    project.do("qa", "pass", test.id)
+    project.developed(second)
+    assert (project.worktree(second) / "src/first.sh").exists()
+    assert (project.worktree(second) / f"src/{other}.sh").exists()
+
+
+def test_a_proposal_gets_its_epic_when_it_is_approved(project):
+    new = project.do("developer", "propose", "Log is slow").split(":")[0]
+    epic = project.epic()
+    project.do("main", "approve", new, "--parent", epic)
+    assert project.status(new) == "TODO"
+    assert store.load()[new].parent == epic
+
+
+def test_about_works_without_a_project(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert main(["about"]) == 0
+    assert "free of charge" in capsys.readouterr().out
+
+
+def test_missing_beads_is_explained(project, monkeypatch):
+    git_only = project.root / "only-git"
+    git_only.mkdir()
+    (git_only / "git").symlink_to(shutil.which("git"))
+    monkeypatch.setenv("PATH", str(git_only))
+    assert "setup-factory" in project.refuse("main", "board")
+
+
+def test_ids_can_have_a_chosen_prefix(tmp_path, monkeypatch, capsys):
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "config", "user.name", "Test")
+    git(tmp_path, "config", "user.email", "test@example.invalid")
+    write(tmp_path, {"factory.toml": ""})
+    monkeypatch.chdir(tmp_path)
+    assert main(["init", "--prefix", "fbc"]) == 0
+    assert main(["--as", "main", "add", "Epic", "--epic"]) == 0
+    assert capsys.readouterr().out.splitlines()[-1].startswith("fbc-")

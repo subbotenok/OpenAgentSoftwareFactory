@@ -12,7 +12,7 @@ start with a clean context, and nobody will be there to answer their questions.
 
 1. `task --as architect claim ID`, then `task --as architect show ID`. Read the records at the end: if
    the task came back, they say why, and that is the first thing to resolve.
-2. Read the epic (the parent), the requirements the task names, the architecture sections that apply,
+2. Read `docs/standards.md`, which says when TDD applies and what counts as complex, the epic (the parent), the requirements the task names, the architecture sections that apply,
    and the code it will touch. `task board` lists the other open tasks. Search for what already exists before you ask for something new.
 3. Answer these questions. Each "no" has to be dealt with before you route the task.
    - Does it serve the epic, and does it fit the architecture?
@@ -21,6 +21,8 @@ start with a clean context, and nobody will be there to answer their questions.
    - Is everything it depends on named with `--depends`?
    - Can one agent finish it, and one reviewer check it, in one sitting?
    - Is this the simplest solution that meets the goal? Take out what nobody asked for.
+   - Does each `--req` belong in code? `task submit` looks for the number in the code and the tests. For a
+     task that only writes documents, name the requirement in the goal instead.
 4. Write the result with `task --as architect edit ID`: `--ac` (repeat it; it replaces the whole list),
    `--req`, `--scope`, `--out`, `--link`, `--group`, `--depends`, and `--complex` if it needs the
    stronger model. An option replaces what was there; only `--depends` adds. Scope: the files or folders
@@ -35,7 +37,7 @@ start with a clean context, and nobody will be there to answer their questions.
    - Split: `task --as architect add "TITLE" --parent ID --covers AC-1` for each part, then
      `task --as architect split ID`. The parts are analysed separately.
    - `task --as architect hold ID --reason … --until … --why …` when a condition that can be checked
-     must come first.
+     must come first (`task hold --help` lists the kinds of conditions).
    - `task --as architect return ID --to user --blocking "QUESTION"` when you can't settle it. A second
      Architect looks at it before the user does. Offer the options and say which you would choose.
 

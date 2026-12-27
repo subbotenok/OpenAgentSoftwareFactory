@@ -45,7 +45,7 @@ def close(items, args):
     if left and not args.unfinished:
         raise Refused(f"not finished: {', '.join(left)}; say what happens to them: --unfinished")
     store.change(now, "Done", left=left, unfinished=args.unfinished)
-    return f"{now.id} closed; write the evaluation from `task stats`"
+    return f"{now.id} closed"
 
 
 def _open(items):

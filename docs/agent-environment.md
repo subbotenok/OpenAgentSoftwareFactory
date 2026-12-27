@@ -440,7 +440,7 @@ simple, is for the Reviewer to judge.
 
 ### Should the Reviewer remember earlier reviews?
 
-You suggested that the Reviewer may gain from a long context across several reviews. It could notice
+A Reviewer may gain from a long context across several reviews. It could notice
 duplication and drift that a newcomer would miss. The risks are cost, since a long context is re-read
 at every step, and habit: a reviewer may stop questioning what it accepted before. So we compare:
 
@@ -518,7 +518,7 @@ every other idea.
 - a defect task can't be closed before a scenario covers the defect;
 - an epic can't become Done, and nothing can be released, while a QA entry that belongs to it is open.
 
-So I don't propose a **QA architect** now. It would be one more handoff, and the Architect already
+So there is no **QA architect** now. It would be one more handoff, and the Architect already
 decides what each criterion means. The sign that we were wrong would be defects that reach you although
 QA passed them, because the scenarios were weak. Even then, an Opus agent for writing scenarios would be
 the simpler first step.
@@ -565,6 +565,8 @@ scripts are code, so they pass static analysis and the Reviewer like any other.
 
 - Each task has one branch and one worktree, created when the task is first claimed. The TDD
   Developer and the Developer both work there, so tests and code arrive together.
+- A task that starts gets the latest `develop` through its group branch, so what it depends on is there.
+- The project's main folder shows `develop`. `task` and the Architect read the settings and documents there.
 - After each merge into a group branch, `task` repeats the checks.
 - A dependency inside a group is met when the other task has joined the group branch. A dependency on
   another group is met when that group is in `develop`. Without this difference, a group could wait
@@ -757,13 +759,12 @@ Main Agent looks at what exists, asks about the rest and writes the settings for
 | Coding standards, glossary and architecture documents | `docs/standards.md` | setup proposes a first version |
 | When TDD applies | logic yes, layout no | the Architect decides for each task |
 | Test environments, and how to deploy to them | `qa-1`, `qa-2`, `demo` | QA tests on this machine |
-| Needed skills | database migrations | the general ones only |
-| Limits | number of agents, token limits | defaults |
+| Limits | number of agents, time for the checks | defaults |
 | Language for reports to the user | Russian | English |
 
 The guide covers three cases: a new project, an existing codebase, and work that isn't code, such as
-documentation. A project whose settings are incomplete can still start, but `task` shows the missing
-parts at the start of every sprint.
+documentation. A project whose settings are incomplete can still start; a missing check is reported as absent
+at every submission.
 
 ## 16. The `task` command, limits and files
 
@@ -778,11 +779,11 @@ parts at the start of every sprint.
 | `task submit` | TDD Developer, Developer, DevOps | Run the checks and move on |
 | `task pass`, `task return` | Reviewer, QA | Finish a review or a QA run. A passed group joins `develop` |
 | `task hold`, `task resume` | working roles, Main Agent | Section 5 |
-| `task sprint` | Main Agent | Plan, close and evaluate a sprint |
+| `task sprint` | Main Agent | Plan, extend or close a sprint |
 | `task board`, `task stats` | everyone | Watch the work, and the figures for the evaluation |
 | `task env` | QA, Developer, DevOps | Reserve or free a test environment |
 | `task publish` | Main Agent, after your approval | Bring `develop` into `main` and tag the release |
-
+| `task init` | Main Agent | Set up the task store and `develop`, once |
 | `task spent` | Main Agent | Note the tokens an agent used, which only the session that started it sees |
 | `task about` | everyone | The licence and origin of the program |
 
@@ -893,6 +894,11 @@ not to accept. Two runs are too few for more than that. The case is kept in `eva
 
 Also proven: Beads prevents two simultaneous claims. Eight agents claimed one task three times over, and
 exactly one won each time.
+
+**A separate reviewer read all documents** of the factory and of FreeBallroomComp and reported 30 points. Two were
+serious faults in `task`: the main folder stayed on `main`, so new settings would not have been seen before
+the first release, and a task did not get the code of another group it depended on. Both are corrected and
+covered by tests.
 
 **Not yet tried:**
 

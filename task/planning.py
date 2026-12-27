@@ -82,12 +82,18 @@ def edit(items, args):
 def approve(items, args):
     """The user has agreed. An epic is approved with its breakdown (design section 3)."""
     item = find(items, args.id)
+    if args.parent:
+        if find(items, args.parent).kind != "epic" or item.parent:
+            raise Refused("--parent gives an epic to a proposal that has none")
+        store.move(item, args.parent)
+        items = store.load()
+        item = items[item.id]
     if item.kind == "epic":
         chosen = [i for i in items.values() if i.status == "Draft" and epic_of(items, i) == item]
     elif item.status != "Draft":
         raise Refused(f"{item.id} is {item.status}, not a Draft")
     elif not epic_of(items, item):
-        raise Refused(f"{item.id} belongs to no epic; add it again with --parent")
+        raise Refused(f"{item.id} belongs to no epic; name one: --parent EPIC")
     else:
         chosen = [item]
     for draft in chosen:

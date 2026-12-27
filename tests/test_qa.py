@@ -289,3 +289,12 @@ def test_an_entry_shows_what_has_to_be_covered(started):
 def test_an_epic_shows_its_tasks(started):
     epic = store.load()[started.the_task].parent
     assert started.the_task in started.do("main", "show", epic)
+
+
+def test_the_regression_test_shows_the_epics_success_criteria(project):
+    epic = project.do("main", "add", "Log", "--epic", "--ac", "survives a power cut")
+    task = project.routed(epic)
+    project.reviewed(task)
+    project.tested(task)
+    said = project.do("qa", "show", project.entry("regression"))
+    assert "survives a power cut" in said

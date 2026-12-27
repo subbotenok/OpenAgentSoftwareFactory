@@ -31,6 +31,9 @@ def show(items, args):
         for child in items.values()
         if child.parent == item.id
     ]
+    if meta.get("qa") == "regression" and item.parent:
+        epic = items[item.parent]
+        lines += ["", f"Success criteria of {epic.id}", *_criteria(epic)]
     for entry in meta.get("records", []):
         lines += ["", *_record(entry)]
     return "\n".join(lines)
@@ -89,7 +92,7 @@ def stats(items, _args):
     return "\n".join([*lines, f"Needed more than Sonnet: {', '.join(helped) or 'none'}"])
 
 
-def about(_items, _args):
+def about():
     """The legal notice that every version has to show (NOTICE, AGPL section 7b)."""
     return (Path(__file__).parents[1] / "NOTICE").read_text().strip()
 

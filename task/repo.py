@@ -43,6 +43,8 @@ def init():
         raise Refused("the project needs a `main` branch with at least one commit")
     if not exists("develop"):
         git("branch", "develop", "main")
+    # `task` and the Architect read the settings and documents of the main folder.
+    git("checkout", "--quiet", "develop")
     exclude = root() / ".git" / "info" / "exclude"
     exclude.parent.mkdir(exist_ok=True)
     with exclude.open("a") as file:
@@ -70,6 +72,17 @@ def worktree(name, branch, base):
     elif contains(base, branch):
         git("merge", "--ff-only", "--quiet", base, cwd=place)
     return place
+
+
+def bring_develop(place, target):
+    """A group's next task starts with all that is in `develop`. Returns the files in conflict."""
+    while not contains(target, "develop"):
+        if files := merge(place, "develop"):
+            return files
+        if fast_forward(target, head(cwd=place)):
+            break
+        merge(place, target)  # another task has joined the group just now
+    return []
 
 
 def merge(place, other):

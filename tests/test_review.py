@@ -176,7 +176,9 @@ def test_a_hold_until_a_task_is_done(started):
 def test_only_the_user_ends_a_hold_that_waits_for_the_user(started):
     new = held(started, "user:choose the format")
     started.refuse("developer", "resume", new)
-    started.do("main", "resume", new)
+    assert "--note" in started.refuse("main", "resume", new)
+    started.do("main", "resume", new, "--note", "use the account of the club")
+    assert "account of the club" in started.do("developer", "show", new)
 
 
 def test_a_hold_does_not_hide_uncommitted_work(started):

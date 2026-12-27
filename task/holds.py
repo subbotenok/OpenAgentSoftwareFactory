@@ -7,6 +7,7 @@ from task.planning import find
 from task.rules import Refused, queue_of
 
 COMMAND_SECONDS = 60
+CONDITIONS = "task:ID, date:YYYY-MM-DD, command:... or user:WHAT IS NEEDED"
 
 
 def hold(items, args, item):
@@ -28,9 +29,12 @@ def resume(items, args):
     asks_user = paused["until"].startswith("user:")
     if asks_user and args.role != "main":
         raise Refused(f"{item.id} waits for the user: {paused['until']}")
+    if asks_user and not args.note:
+        raise Refused("say what the user decided or did: --note")
     if not asks_user and _state(items, paused["until"]) != "met":
         raise Refused(f"{item.id} still waits: {paused['until']}")
-    store.change(item, paused["back"], hold=None, records=store.record(item, args.role, "resumed"))
+    records = store.record(item, args.role, "resumed", note=args.note)
+    store.change(item, paused["back"], hold=None, records=records)
     return f"{item.id} is {paused['back']} again"
 
 
@@ -59,7 +63,7 @@ def _state(items, until):
             return "met" if datetime.now(UTC).date().isoformat() >= _date(value) else "waiting"
         except ValueError:
             pass
-    raise Refused("--until must be task:ID, date:YYYY-MM-DD, command:... or user:...")
+    raise Refused(f"--until must be {CONDITIONS}")
 
 
 def _date(text):

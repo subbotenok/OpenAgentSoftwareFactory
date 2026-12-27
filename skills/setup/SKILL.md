@@ -14,7 +14,7 @@ Run `setup-factory`. It installs the pinned Beads for this user, checks the down
 Beads' usage reports. If it names something that is missing, tell the user the exact command to install
 it.
 
-Then run `task --as main about`. If this starts another program called `task`, such as the Go task
+Then run `task about`. If this starts another program called `task`, such as the Go task
 runner, tell the user: theirs comes first on the PATH, and one of the two has to move.
 
 ## 2. Look before you ask
@@ -47,15 +47,22 @@ doesn't need.
 - `docs/testing.md`: how to deploy every application to a test environment, step by step, and how to see
   that it runs. QA follows it literally.
 - `docs/review-notes.md`: starts almost empty.
-- `CLAUDE.md`: short. What the project is, where the documents are, and that work goes through `task`.
+- `CLAUDE.md`: short. What the project is, where the documents are, the language for reports, and that work goes
+  through `task`. Subagents read it too.
 - `README.md` says `Built with OpenAgenticSoftwareFactory`. The factory's authors ask for this, and
   `task publish` checks it.
+
+Agents in the background ask for permission in the user's window, so propose rules for the project's
+`.claude/settings.json`: allow `task`, the Git commands for local work and the project's own check commands, and
+deny reading folders with private data. Show the user the exact rules; they decide.
 
 Run every command that you put into `factory.toml` once, in a fresh clone. Settings that were never tried
 cost each agent time.
 
 ## 5. Start
 
-Commit the files, then run `task --as main init`. It creates the task store and the `develop` branch.
+Commit the files on `main`, then run `task init --prefix SHORT`. The prefix begins every task id and stays for
+good; without it, the folder's name is used. The command creates the task store and the `develop` branch, and
+leaves the main folder on `develop`. Later documents and settings are committed there.
 Show the user a short summary: what the settings say, what is absent, and what you propose as the first
 epic. Then continue with the `lead` skill.

@@ -31,10 +31,13 @@ class Item:
 def _bd(*args, text=None):
     # Beads reports usage to its authors unless told not to.
     env = os.environ | {"DO_NOT_TRACK": "1", "BD_NON_INTERACTIVE": "1"}
-    return subprocess.run(
-        ["bd", *args], cwd=repo.root(), env=env,
-        input=text, capture_output=True, text=True, check=False,
-    )  # fmt: skip
+    try:
+        return subprocess.run(
+            ["bd", *args], cwd=repo.root(), env=env,
+            input=text, capture_output=True, text=True, check=False,
+        )  # fmt: skip
+    except FileNotFoundError:
+        raise Refused("Beads (`bd`) is not on the PATH; run setup-factory") from None
 
 
 def _checked(done):
@@ -43,8 +46,8 @@ def _checked(done):
     return done.stdout
 
 
-def init():
-    prefix = repo.root().name.lower()
+def init(prefix=None):
+    prefix = prefix or repo.root().name.lower()
     _checked(_bd("init", "--quiet", "--prefix", prefix, "--skip-agents", "--skip-hooks"))
     statuses = ",".join(
         f"{SLUGS[name]}:{category}"
@@ -89,6 +92,10 @@ def create(title, status, *, kind="task", parent=None, depends=(), **meta):
 def depend(item, others):
     for other in others:
         _checked(_bd("dep", "add", item.id, other))
+
+
+def move(item, epic):
+    _checked(_bd("update", item.id, "--quiet", "--parent", epic))
 
 
 def change(item, status=None, **meta):

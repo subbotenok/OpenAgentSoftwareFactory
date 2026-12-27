@@ -75,7 +75,7 @@ def development(item, folder, base, settings):
         raise Refused(f"outside the scope ({', '.join(scope)}): {', '.join(outside)}")
     _locked_tests(item, folder)
     _secrets(folder, base, files)
-    _requirements(item, folder, settings)
+    _requirements(item, folder, settings, files)
     return commands(folder, settings)
 
 
@@ -95,14 +95,20 @@ def _secrets(folder, base, files):
             raise Refused(f"this looks like a secret: {path}")
 
 
-def _requirements(item, folder, settings):
-    """Code and tests name what they implement, so that `grep` finds them (section 9, rule 5)."""
+def _requirements(item, folder, settings, files):
+    """Code and tests name what they implement, so that `grep` finds them (section 9, rule 5).
+
+    A change to tests alone has no code, and infrastructure is tested by QA's scenarios.
+    """
+    places = settings["paths"]["tests"]
+    has_code = any(not under(path, places) for path in files)
+    has_tests = item.meta["lane"] != "Ready for DevOps"
     for name in item.meta.get("requirements", []):
         found = repo.run("grep", "-l", "-w", "-F", name, cwd=folder).stdout.splitlines()
-        tests = [path for path in found if under(path, settings["paths"]["tests"])]
+        tests = [path for path in found if under(path, places)]
         code = [path for path in found if path not in tests and under(path, item.meta["scope"])]
-        for kind, places in (("code", code), ("tests", tests)):
-            if not places:
+        for kind, needed, found_in in (("code", has_code, code), ("tests", has_tests, tests)):
+            if needed and not found_in:
                 raise Refused(f"{name} is named nowhere in the {kind}")
 
 

@@ -32,8 +32,9 @@ cd YOUR_PROJECT
 claude --plugin-dir PATH/TO/OpenAgenticSoftwareFactory
 ```
 
-Then say "Set up this project with the factory". The Main Agent installs what is missing, switches off the
-usage reports of Beads, asks you what it can't find out itself, and writes the project's settings.
+Start every session in the project this way; without `--plugin-dir` there are no agents, no `task` and no
+limits. Then say "Set up this project with the factory". The Main Agent installs what is missing, switches off the
+usage reports of Beads (those of Claude Code follow your Claude Code settings), asks you what it can't find out itself, and writes the project's settings.
 
 ## What is here
 
@@ -50,7 +51,7 @@ usage reports of Beads, asks you what it can't find out itself, and writes the p
 ## Working on the factory
 
 ```sh
-python3 -m venv .venv && .venv/bin/pip install --group dev
+python3 -m venv .venv && .venv/bin/pip install --group dev   # pip 25.1 or newer
 .venv/bin/python -m pytest       # about half a minute: every test uses real Git and real Beads
 .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/ty check task hooks
 claude plugin validate .
