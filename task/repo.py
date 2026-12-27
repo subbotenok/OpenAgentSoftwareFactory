@@ -97,6 +97,17 @@ def merge(place, other):
     return files
 
 
+def start(folder, base):
+    """What a branch's own work is compared with: the base, joined with the `develop` in the branch.
+
+    A developer who merges `develop` to settle a conflict must not answer for what came with it.
+    """
+    ours = git("merge-base", base, "HEAD", cwd=folder)
+    theirs = git("merge-base", "develop", "HEAD", cwd=folder)
+    # Ends with 1 at a conflict, but still names the tree; the files in conflict then differ.
+    return run("merge-tree", "--write-tree", ours, theirs, cwd=folder).stdout.splitlines()[0]
+
+
 def fast_forward(branch, commit):
     """Move a branch forward to a commit. False if the branch has other work in the meantime."""
     old = head(branch)

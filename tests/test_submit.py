@@ -1,5 +1,7 @@
 """Verifies sections 8 and 9 of the design: TDD, static analysis and checks."""
 
+import subprocess
+
 import pytest
 from conftest import git, write
 
@@ -58,6 +60,36 @@ def test_a_file_moved_out_of_the_scope_is_refused(project, claimed):
     git(project.worktree(claimed), "mv", "docs/requirements.md", "src/requirements.md")
     git(project.worktree(claimed), "commit", "-qm", "move")
     assert "docs/requirements.md" in project.refuse("developer", "submit", claimed)
+
+
+def merged_with_develop(project, claimed):
+    """The state after `develop` moved, the group did not, and the developer merged by hand."""
+    write(project.root, {"docs/other.md": "from another group\n", "src/shared.sh": "develop\n"})
+    place = project.worktree(claimed)
+    write(place, GOOD | {"src/shared.sh": "mine\n"})
+    subprocess.run(["git", "merge", "-q", "develop"], cwd=place, check=False, capture_output=True)
+    write(place, {"src/shared.sh": "develop\nmine\n"}, "merge develop")
+    return place
+
+
+def test_files_that_came_from_develop_are_not_the_tasks_own(project, claimed):
+    merged_with_develop(project, claimed)
+    project.do("developer", "submit", claimed)
+    assert project.status(claimed) == "Ready for Review"
+
+
+def test_a_change_hidden_in_a_merge_of_develop_is_refused(project, claimed):
+    write(merged_with_develop(project, claimed), {"docs/other.md": "changed\n"})
+    answer = project.refuse("developer", "submit", claimed)
+    assert "docs/other.md" in answer
+    assert "src/shared.sh" not in answer
+
+
+def test_a_file_from_develop_that_was_dropped_is_refused(project, claimed):
+    place = merged_with_develop(project, claimed)
+    git(place, "rm", "-q", "docs/other.md")
+    git(place, "commit", "-qm", "drop")
+    assert "docs/other.md" in project.refuse("developer", "submit", claimed)
 
 
 def test_a_secret_is_refused(project, claimed):

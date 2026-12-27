@@ -29,8 +29,8 @@ def under(path, places):
 
 def changed(folder, base):
     # Without --no-renames a file moved out of place would only show its new name.
-    listed = repo.git("diff", "--name-only", "--no-renames", f"{base}...HEAD", cwd=folder)
-    return listed.splitlines()
+    start = repo.start(folder, base)
+    return repo.git("diff", "--name-only", "--no-renames", start, "HEAD", cwd=folder).splitlines()
 
 
 def committed(folder, base):
@@ -89,8 +89,9 @@ def _locked_tests(item, folder):
 
 
 def _secrets(folder, base, files):
+    start = repo.start(folder, base)
     for path in files:
-        diff = repo.git("diff", "--unified=0", f"{base}...HEAD", "--", path, cwd=folder)
+        diff = repo.git("diff", "--unified=0", start, "HEAD", "--", path, cwd=folder)
         if any(line.startswith("+") and SECRET.search(line) for line in diff.splitlines()):
             raise Refused(f"this looks like a secret: {path}")
 
@@ -142,7 +143,8 @@ def names(text, task_id, criterion):
 
 def lines(folder, base):
     """Lines added and removed in all rounds together, not only in the final difference."""
-    log = repo.git("log", "--no-merges", "--numstat", "--format=", f"{base}..HEAD", cwd=folder)
+    span = (f"{base}..HEAD", "^develop")
+    log = repo.git("log", "--no-merges", "--numstat", "--format=", *span, cwd=folder)
     counts = [line.split("\t")[:2] for line in log.splitlines() if line]
     added, removed = (sum(int(c[side]) for c in counts if c[side] != "-") for side in (0, 1))
     return f"+{added} -{removed}"
