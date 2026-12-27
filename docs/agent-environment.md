@@ -1,0 +1,737 @@
+# agentkit: the agent environment
+
+Status: **second draft**, 2026-12-27, with the owner's decisions of that day. Nothing described here
+is built yet. Section 17 lists what is decided and what is still open.
+
+## 1. Purpose
+
+agentkit is a reusable environment in which AI agents build a software project from its first idea to
+tested, released software. You and the Main Agent decide what to build. The other agents specify, test,
+implement, review and verify it, one small task at a time.
+
+It is not tied to a language, a technology or a kind of task. A project tells the environment what it
+needs in its own settings (section 15).
+
+Five principles shape everything below:
+
+1. **The tracker is the memory.** Agents start with a fresh context and learn everything they need
+   from the task. Nothing important lives only in a conversation.
+2. **Rules that code can enforce are enforced by code.** Instructions are for judgement.
+3. **Nobody certifies their own work.** Whoever writes code or tests hands them to a check that is
+   independent of them.
+4. **One task, one concern.** An agent does what its task says. Anything else it notices becomes a
+   proposal for a new task.
+5. **The process is measured and improved.** Each sprint ends with an evaluation, and changes to the
+   agents are adopted only when a comparison shows that they help.
+
+## 2. The parts
+
+```
+                              +--------------------+
+                              |        User        |
+                              +---------+----------+
+                                        | goals, answers, release approval
+                                        v
+   +-------------------------------------------------------------------------+
+   |  Main Agent (a Claude Code session)                                     |
+   |  plans with the user, starts the other agents, reports back             |
+   +---+-------------+-------------+-------------+-------------+-------------+
+       | starts      | starts      | starts      | starts      | starts
+       v             v             v             v             v
+   +---------+   +---------+   +---------+   +---------+   +---------+
+   |Architect|   |   TDD   |   |Developer|   |Reviewer |   |   QA    |
+   |         |   |Developer|   | /DevOps |   |         |   |         |
+   +----+----+   +----+----+   +----+----+   +----+----+   +----+----+
+        |             |             |             |             |
+        +-------------+-------------+-------------+-------------+
+                                    | every status change
+                                    v
+   +-------------------------------------------------------------------------+
+   |  task  (Python command)                                                 |
+   |  allowed transitions, claims, static analysis, evidence, branches       |
+   +------------------+---------------------------------+--------------------+
+                      |                                 |
+                      v                                 v
+          +-----------------------+         +-----------------------+
+          |  Beads (task store)   |         |  Git                  |
+          |  epics, tasks, links, |         |  main, develop, group |
+          |  comments, history    |         |  and task branches    |
+          +-----------------------+         +-----------------------+
+```
+
+| Part | Origin | Why |
+|---|---|---|
+| Beads, on a local Dolt server | existing, pinned version | Tasks, dependencies and history. The server mode lets several agents write at once |
+| Claude Code subagents | existing | One file per role, with its own model, tools and fresh context |
+| Superpowers skills | existing, adapted (MIT) | Working methods for TDD, code review and worktrees |
+| Anthropic's Skill Creator | existing | Writing skills and comparing their versions (section 14) |
+| `task` command | **we write it** | Our statuses and rules. I found no transition rules in the Beads documentation |
+| Role instructions and hooks | **we write them** | The process itself, and the hard limits |
+
+Agents never call Beads directly. If Beads is replaced one day, only `task` changes.
+
+## 3. Epics, tasks, groups and sprints
+
+```
+   Epic: "Tournament log"                         status: Open | Done
+     |
+     +-- Task A   "Append an event"        ----+
+     |                                         +--- QA group 1 (tested and merged together)
+     +-- Task B   "Verify the hash chain"  ----+
+     |
+     +-- Task C   "Replication"            (split: not worked on directly)
+           |
+           +-- Subtask C.1  "Send events"      ----+
+           |                                       +--- QA group 2
+           +-- Subtask C.2  "Receive events"   ----+
+```
+
+- An **epic** describes a major component or concept and has success criteria. It is Open or Done.
+  You approve it, with its breakdown into tasks, before development starts. It becomes Done when all
+  its tasks are closed, regression testing has passed and its success criteria are met.
+- A **task** is one change that one Developer can finish and one Reviewer can check in one sitting.
+- A task that is too large is **split**. Each acceptance criterion of the parent must be given to a
+  subtask, and `task` refuses the split otherwise. The parent closes with its last subtask.
+- A **QA group** is a set of tasks that only make sense when tested together. The Architect assigns
+  it. Every task belongs to exactly one group, and a group may hold a single task.
+- A **sprint** is a chosen set of groups that together give you something you can try by hand
+  (section 12). An epic may take several sprints.
+
+### What a task contains
+
+| Field | Written by |
+|---|---|
+| Goal, and the epic it serves | Main Agent and user |
+| Acceptance criteria, numbered AC-1, AC-2, … | drafted by the Main Agent, made testable by the Architect |
+| Scope: files or modules the task may touch | Architect |
+| Out of scope: what must not be attempted | Architect |
+| Dependencies, QA group, and whether the task is complex | Architect |
+| Links to the relevant architecture sections | Architect |
+| Handoff records (section 7) | every agent, through `task` |
+
+## 4. Life of a task
+
+```
+                 +-----------+
+                 |   Draft   |  Main Agent and user
+                 +-----+-----+
+                       |
+                       v
+                 +-----------+    the user answers     +------------------------+
+                 |   TODO    |<------------------------| User Refinement Needed |
+                 +-----+-----+                         +------------------------+
+                       | Architect claims                          ^
+                       v                                           |
+                 +-----------+    critical question                |
+                 |In Analysis|-------------------------------------+
+                 +-----+-----+
+                       |
+       +---------------+------------------+
+       | TDD fits      | TDD does not     | infrastructure,
+       |               | fit              | build, test setup
+       v               |                  |
+ +-----------+         |                  |
+ | Ready for |         |                  |
+ |    TDD    |         |                  |
+ +-----+-----+         |                  |
+       | claim         |                  |
+       v               |                  |
+ +-----------+         v                  v
+ |  In TDD   |   +-----------+      +-----------+
+ |           |-->| Ready for |      | Ready for |
+ +-----------+   |    Dev    |      |  DevOps   |
+   failing tests +-----+-----+      +-----+-----+
+                       | claim            | claim
+                       +--------+---------+
+                                v
+                         +-------------+
+                         | In Progress |<---+
+                         +------+------+    | static analysis failed:
+                                | submit    | the same agent fixes it
+                                v           |
+                         [static analysis]--+
+                                | passed
+                                v
+                         +-------------+
+                         |  Ready for  |
+                         |   Review    |
+                         +------+------+
+                                | claim
+                                v
+                         +-------------+
+                         |  In Review  |----> returned (section 6)
+                         +------+------+
+                                | passed; merged into the group branch
+                                v
+                         +-------------+
+                         | Ready for QA|  waits for the whole group
+                         +------+------+
+                                | claim the group
+                                v
+                         +-------------+
+                         |    In QA    |----> task at fault returned (section 6)
+                         +------+------+
+                                | passed; merged into develop automatically
+                                v
+                         +-------------+
+                         |    Done     |
+                         +-------------+
+```
+
+Three more statuses are outside the main line:
+
+- **On Hold** can be entered from any working status (section 5).
+- **Split** marks a parent whose subtasks carry the work.
+- **Cancelled** is set only by you, or by the Main Agent on your word.
+
+A "Ready" status is a queue. An "In" status means that one named agent has claimed the task. Claiming
+checks the status and changes it in a single step, so two agents cannot take the same task. Done means
+that the task is in `develop`, tested.
+
+Static analysis is not a status. It runs inside `task submit` and takes seconds to
+minutes. If it fails, the task simply does not leave the Developer, who still has the context to fix
+it.
+
+## 5. On Hold
+
+A task is put on hold only with all three of these, and `task` refuses it otherwise:
+
+| Required | Example |
+|---|---|
+| Reason | "The storage format is not decided" |
+| Resume condition that can be checked | task X is Done / a date / a command succeeds / the user decides Y |
+| Status to return to | Ready for Dev |
+
+The agent must also state why the condition can actually be met. If it can't, the task belongs in User
+Refinement Needed instead. The Main Agent runs `task holds` regularly, which lists the tasks whose
+condition is now met. Committed work stays on the task branch meanwhile.
+
+## 6. When work is returned
+
+The place a task returns to depends on what is wrong, not on who found it:
+
+| What is wrong | Returns to | Found by |
+|---|---|---|
+| Static analysis fails | stays In Progress | `task submit` |
+| Code does not meet a criterion or a standard | Ready for Dev or Ready for DevOps | Reviewer, QA |
+| Conflict or failing tests after joining the group branch | Ready for Dev or Ready for DevOps | `task` |
+| A test is wrong, or a criterion has no real test | Ready for TDD | Developer, Reviewer, QA |
+| The task contradicts itself or the architecture | TODO, for the Architect | anyone |
+| Only the user can decide | User Refinement Needed | anyone |
+
+A task that did not go through TDD has its tests corrected by the Developer.
+
+A defect found later, in regression or by you, becomes a new task that names the original one.
+
+Two rules keep the loop honest:
+
+- **Only blocking findings return a task.** The question is: "Would I hold this change back for this
+  finding alone?" Minor remarks are recorded and looked at in the sprint evaluation.
+- **A task that is stuck gets more help each time**, as below.
+
+```
+   Sonnet developer
+        |  the same finding comes back once, or the task is returned twice
+        v
+   Opus developer, fresh context
+        |  the same finding comes back again
+        v
+   Architect: is the task itself wrong?
+        |  cannot resolve it
+        v
+   second Architect, fresh context
+        |  cannot resolve it
+        v
+   User Refinement Needed
+```
+
+A new finding is not a repeat. Fixing one problem often uncovers another, and that is progress.
+
+## 7. Handoffs and evidence
+
+Each stage ends with a short record in the task. The next agent reads it instead of a conversation:
+
+```
+stage:    review
+agent:    reviewer
+commit:   4f3a1c9
+checked:  yes              yes | no (reason)
+result:   returned         passed | passed with remarks | returned
+findings: F1 blocking  AC-3  src/log.py:88  a second writer is not refused
+          F2 minor     -     src/log.py:12  the name "do" says nothing
+next:     fix F1; AC-1 and AC-2 are met
+```
+
+- **Evidence belongs to a commit.** If the branch has moved since, the evidence no longer counts and
+  the check is repeated.
+- **`task` runs the static analysis and tests itself** and records the outcome. An agent's statement
+  that "tests pass" is never accepted.
+- **"Checked: no" is not a pass.** A check that could not run is reported with its reason, and the
+  task does not advance.
+
+## 8. Roles
+
+| Role | Does | Must not | Model |
+|---|---|---|---|
+| Main Agent | Plans epics and sprints with you, starts agents, watches the tasks, brings you questions and results | Write project code, review | your session's model |
+| Architect | Checks tasks against the epic and the architecture, makes criteria testable, sets scope, splits, routes | Write code | Opus |
+| TDD Developer | Writes interfaces and failing tests | Implement the behaviour | Sonnet, Opus if complex |
+| Developer | Implements, builds, deploys to a development environment, runs the tests | Change the TDD tests, leave the scope | Sonnet, Opus if complex |
+| DevOps | The Developer role, with infrastructure skills | Act outside the repository and test environments without your approval | Sonnet, Opus if complex |
+| Reviewer | One review of the whole change (section 9) | Edit anything | Opus |
+| QA | Writes scenarios, deploys, tests groups, runs regression (section 10) | Fix what it finds | Sonnet, Opus on difficulties |
+
+"Complex" is a mark the Architect sets on a task. Difficulties during development, review or testing
+also move a task to Opus (section 6).
+
+### Architect: the way out of analysis
+
+Before routing a task, the Architect answers: Does it serve the epic? Does it fit the architecture?
+Can each criterion be checked by someone who hasn't talked to us? Is anything it depends on missing?
+Can one agent finish it? A "no" leads to a rewrite, a split, a new dependency or a hold. If the
+Architect cannot settle a question, a second Architect with a fresh context tries. Only then does it
+come to you.
+
+### TDD Developer: tests that say what they prove
+
+Each test names the task and criterion it checks. In Python, for example:
+
+```python
+def test_second_writer_is_refused():
+    # Verifies: log-a3f8.2 AC-3 (only one writer may append at a time)
+    ...
+```
+
+When these tests are submitted, `task` checks that every criterion marked for TDD has at least one
+test and that the new tests run and **fail**. The TDD Developer explains each failure, because a test
+that fails on a broken import proves nothing. From then on, the test files are locked.
+
+### Developer: what is known in advance
+
+The instructions include the review criteria, so nothing in the review comes as a surprise. The
+Developer may add tests of their own, in new files. If a locked test or an interface it uses looks
+wrong, the Developer returns the task to TDD with a reason rather than working around it.
+
+## 9. Static analysis and the one reviewer
+
+```
+   Developer: task submit
+          |
+          v
+   +--------------------------------------------------------------+
+   |  STATIC ANALYSIS AND CHECKS      script, no model            |
+   |                                                              |
+   |  1. work is committed, nothing left over                     |
+   |  2. only files in the task's scope were changed              |
+   |  3. locked TDD tests are untouched                           |
+   |  4. formatting and lint                                      |
+   |  5. types                                                    |
+   |  6. build                                                    |
+   |  7. all tests                                                |
+   |  8. no secrets in the change                                 |
+   +-----------+--------------------------------------+-----------+
+               | all passed                           | any failed
+               v                                      v
+   +--------------------------------------+   back to the Developer
+   |  REVIEWER   Opus, one agent          |   with the exact output
+   |                                      |
+   |  reads: the task, the project's own  |
+   |  rules, the change, the code around  |
+   |  it and the review notes             |
+   |                                      |
+   |  A. requirements, one by one         |
+   |  B. security                         |
+   |  C. correctness, and effects on the  |
+   |     existing code                    |
+   |  D. design: KISS, YAGNI, SOLID, OOP, |
+   |     clean and open to change         |
+   |  E. efficiency                       |
+   |  F. tests: would each one fail if    |
+   |     the behaviour broke?             |
+   +-----------+--------------------------+
+               |
+               v
+     passed | passed with remarks | returned
+```
+
+- **Simplicity against extensibility.** These principles can pull apart. The rule: code must not stand
+  in the way of tasks already planned in the epics, but nothing is built for needs nobody has written
+  down. OOP and SOLID apply where the project's language and standards use them.
+- **Optimisation.** Waste inside the change is a finding. An opportunity elsewhere becomes a proposal
+  for a new task and does not hold this one back.
+- **Checks 4 to 7 are commands named by the project.** For Python they might be ruff, ty and pytest.
+  Another language needs no change in agentkit.
+- **Coding standards live in the project**, not in the reviewer's instructions. A rule added there
+  applies to the Developer and the Reviewer from the next task on.
+
+### Should the Reviewer remember earlier reviews?
+
+You suggested that the Reviewer may gain from a long context across several reviews. It could notice
+duplication and drift that a newcomer would miss. The risks are cost, since a long context is re-read
+at every step, and habit: a reviewer may stop questioning what it accepted before. So we compare:
+
+| Variant | How it works |
+|---|---|
+| A. Fresh, with notes | Each review starts clean and reads **review notes**: a short file of decisions, patterns and known weak spots, which the Reviewer proposes updates to |
+| B. Continuous | One Reviewer stays through a whole sprint, and starts clean in the next one |
+
+We start with A, because the notes survive a lost session and B needs them at each new sprint anyway.
+The comparison is the first experiment of section 14.
+
+## 10. QA: its own cycle
+
+QA does not only wait at the end of the line. It has its own tasks in the tracker, which run beside
+development:
+
+```
+   epic approved            all tasks of a group          one or more epics complete
+        |                   are Ready for QA              (before a release)
+        v                          |                             |
+  +------------+                   v                             v
+  | SCENARIOS  |            +--------------+              +--------------+
+  | written    |----------->|  GROUP TEST  |------------->|  REGRESSION  |
+  | from the   |  used by   |              |  passed      |              |
+  | criteria   |            | new scenarios|  scenarios   | the whole    |
+  +------------+            | + those near |  join the    | collection   |
+        ^                   |   the change |  collection  |              |
+        |                   +------+-------+              +------+-------+
+        |                          |                             |
+        |                   passed | failed               passed | failed
+        |                          v                             v
+        |                   develop, or the task        release candidate, or
+        |                   at fault is returned        new defect tasks
+        |                          |                             |
+        +--------------------------+-----------------------------+
+              every defect found adds or corrects a scenario
+```
+
+| QA task | Starts when | Result |
+|---|---|---|
+| Write scenarios | the epic is approved, while development is running | Scenarios that name the criteria they cover |
+| Test a group | every task of the group is Ready for QA | Group merged into `develop`, or the task at fault returned |
+| Regression | one or more epics are complete | A report for the release |
+| Maintain scenarios | requirements change, or a defect slipped through | Updated scenarios |
+
+QA tasks have simple statuses: Ready, In Progress, Passed, Failed, On Hold.
+
+**A run, step by step:**
+
+1. Reserve one of the project's **test environments**. An environment has one user at a time, and
+   `task` keeps the reservations.
+2. Deploy all applications of the project there, at the exact commit under test.
+3. Check that the deployment is healthy. A broken environment is not a failed test: it becomes a DevOps
+   task.
+4. Go through the scenarios as a user would, including wrong input, interruptions and several users at
+   once, where they apply.
+5. Record what was expected, what happened, and proof such as logs or screenshots.
+6. Release the environment.
+
+Scenarios live in the project and are written from the requirements, not from the code, so they do not
+repeat the code's mistakes. `task` lists criteria that no scenario covers. Scenarios that can be
+automated are. Such scripts are code, so they pass static analysis and the Reviewer like any other.
+
+## 11. Branches and releases
+
+```
+   main     o-------------------------------------------------------------o---->
+             \                                                           /
+              \                                    release: you approve  /
+   develop     o------------------------------------o-----[regression]--o------>
+                \                                  /
+                 \             QA passed: merged  /
+                  \            automatically     /
+   group/1         o-----------o-----------o---[QA]
+                    \         /           /
+   task/A            o---o---o           /
+                              \         /
+   task/B                      o---o---o      B depends on A, so it starts
+                                              after A has joined the group
+```
+
+| Merge | Condition | Who decides |
+|---|---|---|
+| task into group | static analysis and review passed | automatic |
+| group into `develop` | QA passed for this exact commit | automatic |
+| `develop` into `main` | regression passed, and you have tried the release candidate | **you** |
+
+- Each task has one branch and one worktree, created when the task is first claimed. The TDD
+  Developer and the Developer both work there, so tests and code arrive together.
+- After each merge into a group branch, `task` repeats the checks.
+- A dependency inside a group is met when the other task has joined the group branch. A dependency on
+  another group is met when that group is in `develop`. Without this difference, a group could wait
+  for itself forever. `task` also refuses groups that depend on each other in a circle.
+- If one task on hold blocks a finished group, the Architect may move it to another group, provided
+  that nothing in the group depends on it.
+- If `develop` has moved, `task` brings it into the group branch and repeats the checks. A conflict
+  returns to a Developer, and the group passes QA again.
+- A defect found in regression is fixed through a normal task. The regression then runs on the new
+  release candidate.
+- A release is tagged in Git. Publishing it, for example to GitHub, needs your word each time.
+
+## 12. Sprints
+
+A sprint is a chosen set of tasks, carried through to the end and then evaluated. It has no fixed
+length in days, no estimates and no daily meetings. It ends when its goal is reached.
+
+```
+   +-----------+     +-----------+     +-----------+     +-----------+
+   |   PLAN    |---->|   WORK    |---->|   SHOW    |---->| EVALUATE  |
+   | goal and  |     | analysis  |     | increment |     | what went |
+   | tasks     |     | to QA     |     | for you   |     | well, what|
+   |           |     |           |     | to try    |     | did not   |
+   +-----------+     +-----------+     +-----------+     +-----+-----+
+         ^                                                     |
+         +---- tasks added, changed or removed; new limits ----+
+```
+
+1. **Plan.** The Main Agent proposes a goal in one sentence, the groups that reach it, and what you
+   will be able to do by hand at the end. A sprint without something to try is not accepted. Pure
+   infrastructure is attached to a small visible result.
+2. **Work.** The set of tasks is fixed. New ideas go to Draft. Only a defect that blocks the goal, or
+   your request, changes the set.
+3. **Show.** The increment is deployed from `develop` to a **demo environment**. You get a short list
+   of steps to try and what you should see. What you report becomes tasks.
+4. **Evaluate.** The Main Agent writes one page from the tracker's figures, not from impressions.
+
+| The evaluation asks | Figures it uses |
+|---|---|
+| What went well, and what didn't? | tasks finished, moved out and put on hold |
+| Where did work come back, and why? | returns by stage and cause, repeated findings |
+| What slipped through? | defects found by QA after review, and by you after QA |
+| What did it cost? | tokens for each role and task, moves from Sonnet to Opus |
+| Was the number of agents right? | waiting time, conflicts, how fast the subscription limit was used |
+| What changes in the backlog? | tasks to add, change or remove |
+| What should change in the process? | at most three proposals, tested as in section 14 |
+
+An unfinished task is never carried over silently. The evaluation says whether it moves to the next
+sprint, is rewritten or is dropped.
+
+## 13. How the Main Agent runs the work
+
+```
+        +--> task holds       resume what can be resumed
+        |        |
+        |        v
+        |    task next        ready work, in this order:
+        |        |              1. QA                        4. TDD
+        |        |              2. reviews                   5. analysis
+        |        |              3. development               6. QA scenarios
+        |        v
+        |    fewer agents than the limit? ---- no ----> wait for one to finish
+        |        | yes                                          |
+        |        v                                              |
+        |    start one fresh agent with a task id               |
+        |        |                                              |
+        +--------+----------------------------------------------+
+
+    Comes to you when: a task needs your refinement, an epic needs approval, the sprint
+    is ready to show, a release is ready, or nothing can move.
+```
+
+Finishing started work comes before starting new work, so branches stay short-lived. The Main Agent
+passes only the task id and reads only the short handoff record. This keeps its own context small
+enough for a long project. If an agent ends without submitting, `task unclaim` puts the task back in
+its queue with a note, and the next agent continues from the branch.
+
+**Watching the tasks.** The Main Agent looks at the whole board each time an agent finishes, and at
+regular intervals in between, because a stuck agent reports nothing. It looks for:
+
+- a claimed task with no sign of progress;
+- a task that keeps coming back;
+- a hold whose condition is met, or can no longer be met;
+- a queue that grows in front of one role;
+- a test environment that stays reserved;
+- the sprint goal at risk.
+
+**How many agents.** The first sprint starts with five working agents, not counting the Main Agent.
+Each evaluation raises or lowers the number, depending on conflicts, waiting and how fast the
+subscription limit is used up. When the limit is near, no new agents are started and the running ones
+finish their step. Nothing is lost if the limit is hit anyway: the state is in the tracker and the
+commits, and work resumes from there.
+
+### One task from start to finish
+
+```
+ User    Main     Architect   TDD Dev    Developer   Reviewer    QA       task
+  |--idea-->|         |          |           |           |         |         |
+  |<-draft--|         |          |           |           |         |         |
+  |---ok--->|---------------------- TODO ----------------------------------->|
+  |         |--start->|--------- criteria, scope, Ready for TDD ------------>|
+  |         |--start------------>|-- interfaces, failing tests ------------->|
+  |         |                    |           |           |         |  tests fail: good
+  |         |--start------------------------>|-- code, submit -------------->|
+  |         |                                |           |         |  static analysis
+  |         |--start------------------------------------>|-- passed -------->|
+  |         |                                            |         |  joins group branch
+  |         |--start---------------------------------------------->|-passed->|
+  |         |                                                      |         |  joins develop: Done
+  |<-show---|  end of the sprint: the increment to try             |         |
+```
+
+## 14. Improving the agents between epics
+
+The agents and their skills are changed only between epics, never during a sprint. Otherwise we
+couldn't tell what caused a better or worse result.
+
+```
+   evaluations of the sprints
+            |  "the reviewer misses X"
+            v
+   one change, one expected effect
+            |
+            v
+   +------------------+          +------------------+
+   | A: current       |          | B: changed       |     same tasks, same model,
+   | version          |          | version          |     several runs each
+   +--------+---------+          +--------+---------+
+            |                             |
+            +--------------+--------------+
+                           v
+            graded without knowing which is which
+                           |
+             +-------------+-------------+
+             v                           v
+       clearly better:              no clear gain:
+       adopt, new version           drop, note why
+```
+
+- **Material.** Finished tasks with a known outcome, and changes with defects planted on purpose. Some
+  are kept back and never used while writing a change, so that a skill isn't tuned to its own test.
+- **Measures.** Defects found and missed, false alarms, returns, tokens. A gain must be larger than the
+  difference between two runs of the same version. Equal quality at a lower cost also counts.
+- **Tools.** Anthropic's Skill Creator writes skills, runs such comparisons and tunes when a skill is
+  triggered. Other skills from Anthropic are considered first when we need a new ability.
+- **Budget.** Comparisons use the same subscription as the work, so each has a token limit set in
+  advance.
+
+**Taking a skill from another project.** All of these must hold:
+
+1. It was written for Anthropic models. Skills made for other models have worked poorly for you after
+   porting, so they serve as ideas at most.
+2. Its licence allows it, and its origin is recorded.
+3. It has been read in full, scripts included, because a skill can tell an agent to do anything.
+4. It beats working without it in a comparison.
+
+## 15. Setting up a project
+
+agentkit knows the process. The project supplies everything specific. The setup is a conversation: the
+Main Agent looks at what exists, asks about the rest and writes the settings for you to check.
+
+| The project defines | Example | If left out |
+|---|---|---|
+| Languages and components | Python server, Android client | nothing is assumed |
+| Commands: format, lint, types, build, test | `ruff check`, `./gradlew build` | that check is reported as absent, never as passed |
+| Coding standards and architecture documents | `docs/standards.md` | setup proposes a first version |
+| When TDD applies | logic yes, layout no | the Architect decides for each task |
+| Test environments, and how to deploy to them | `qa-1`, `qa-2`, `demo` | QA tests on this machine |
+| Needed skills | database migrations | the general ones only |
+| Limits | number of agents, token limits | defaults |
+| Language for reports to the user | Russian | English |
+
+The guide covers three cases: a new project, an existing codebase, and work that isn't code, such as
+documentation. A project whose settings are incomplete can still start, but `task` shows the missing
+parts at the start of every sprint.
+
+## 16. The `task` command, limits and files
+
+| Command | Used by | Effect |
+|---|---|---|
+| `task add`, `task edit` | Main Agent, Architect | Create or change an epic or task |
+| `task propose` | everyone | Record something noticed, as a Draft for you and the Main Agent |
+| `task next`, `task show`, `task holds` | everyone | Read the queue, one task, or the holds |
+| `task claim`, `task unclaim` | working roles | Take a task, or give it back |
+| `task route`, `task split` | Architect | Finish the analysis |
+| `task submit` | TDD Developer, Developer, DevOps | Run the checks and move on |
+| `task pass`, `task return` | Reviewer, QA | Finish a review or a QA run. A passed group joins `develop` |
+| `task hold`, `task resume` | working roles, Main Agent | Section 5 |
+| `task sprint` | Main Agent | Plan, close and evaluate a sprint |
+| `task board`, `task stats` | Main Agent | Watch the work, and the figures for the evaluation |
+| `task env` | QA, Developer, DevOps | Reserve or free a test environment |
+| `task publish` | Main Agent, after your approval | Bring `develop` into `main` and tag the release |
+
+**Hard limits, enforced by hooks:**
+
+- no push without your approval;
+- `develop` and `main` change only through `task`, and `main` only with your approval;
+- no direct call to Beads;
+- no change to locked tests by the Developer;
+- Architect and Reviewer have no tools for editing files, and QA may edit only scenarios;
+- `task` accepts a command only from a role that may use it.
+
+These limits stop mistakes and shortcuts. They are not a security barrier: an agent with a shell could
+get around them on purpose. `task submit` therefore checks scope and locked tests again, whatever the
+hooks saw.
+
+**Files.** agentkit is a versioned Claude Code plugin. A project gets only its own settings:
+
+```
+   agentkit/                          a project using it/
+   +-- .claude-plugin/  version       +-- agentkit.toml     settings (section 15)
+   +-- agents/          one per role  +-- docs/standards.md the project's own rules
+   +-- skills/          methods       +-- docs/review-notes.md
+   +-- hooks/           hard limits   +-- docs/sprints/     evaluations
+   +-- task/            the command   +-- qa/scenarios/
+   +-- templates/       new project   +-- .beads/           the task store
+   +-- tests/           task, hooks   +-- the project's own code
+   +-- evals/           comparisons (section 14)
+   +-- docs/            this document, setup guide
+```
+
+## 17. Decisions
+
+**Decided by the owner, 2026-12-27:**
+
+| Question | Decision |
+|---|---|
+| Review | Static analysis inside `task submit`, then one Opus Reviewer |
+| Merging | Into `develop` automatically after QA. Into `main` only with your approval, at a release |
+| Models | Sonnet in general, Opus for complex tasks and difficulties |
+| Approving the Architect's work | Epics always. Single tasks only when Architects can't settle a question |
+| Number of agents | Five in the first sprint, then adjusted from experience |
+| Sprints and improvement | Sections 12 and 14 |
+| Publication | On GitHub, under a GPL-like licence, independent of any technology |
+
+**Still open:**
+
+| # | Question | Proposal |
+|---|---|---|
+| 1 | Name | `agentkit`, after checking that it is free enough on GitHub |
+| 2 | Which licence? | GPL-3.0-or-later, as explained below |
+| 3 | Do you confirm the goal of each sprint? | Yes, with one short answer |
+| 4 | Does the next sprint wait until you have tried the increment? | Planning and analysis go on, development waits |
+| 5 | Who adopts a change to the agents after a comparison? | You, from a short summary |
+
+**Licence.** Most of the comparable projects I looked at use permissive licences: Beads, Superpowers,
+BMAD, Gas Town and Gas City use MIT, and agtx uses Apache-2.0. Only kandev uses a GPL-type licence, the
+AGPL. Both kinds are therefore in use, and GPL fits your aim that improvements stay open. Three points
+follow:
+
+- MIT-licensed skills may be included if their notices are kept.
+- Using agentkit does not put a project's own code under the GPL.
+- Files that are copied **into** a project, the templates, need a separate permissive licence, such as
+  0BSD. Otherwise the GPL question would come up in every project that uses them.
+
+This is my reading, not legal advice.
+
+## 18. First steps and what they must prove
+
+```
+   1. build            2. sprint 0              3. FreeBallroomComp
+   task, roles,  --->  throwaway project,  ---> the real test: first epic,
+   hooks, setup        faults on purpose        first real sprint
+```
+
+Sprint 0 is small: about four tasks, including one with TDD, one for DevOps, a forced return, a hold
+and planted defects. It checks the machinery, which can't be done honestly in a project we care about.
+FreeBallroomComp is then the in-depth test of the environment, and valuable in its own right. What it
+teaches us about the process goes into agentkit. Its private reference material never does.
+
+These assumptions are not yet tested:
+
+1. The conditional status change in Beads really prevents two simultaneous claims.
+2. A hook can reliably tell which role is calling, and in which worktree.
+3. Subagents work well in a worktree that outlives them.
+4. One Opus Reviewer finds the planted defects. We also count what QA finds after it.
+5. Five agents run without getting in each other's way.
+6. The Main Agent can see how much of the subscription limit is left. If not, it goes by the tokens
+   each agent reports.
