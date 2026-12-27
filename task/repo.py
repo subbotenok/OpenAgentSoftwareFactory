@@ -1,0 +1,141 @@
+"""Git: branches, worktrees and merges. Implements: design section 11."""
+
+import fcntl
+import subprocess
+from contextlib import contextmanager
+from pathlib import Path
+
+from task.rules import Refused
+
+WORKTREES = ".worktrees"
+
+
+def run(*args, cwd=None):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
+
+
+def git(*args, cwd=None):
+    done = run(*args, cwd=cwd)
+    if done.returncode:
+        raise Refused(f"git {args[0]} failed: {done.stderr.strip() or done.stdout.strip()}")
+    return done.stdout.strip()
+
+
+def root():
+    """The project's main folder, also when called from a worktree."""
+    return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+
+
+def exists(branch):
+    return run("rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode == 0
+
+
+def head(ref="HEAD", cwd=None):
+    return git("rev-parse", ref, cwd=cwd)
+
+
+def contains(newer, older):
+    return run("merge-base", "--is-ancestor", older, newer).returncode == 0
+
+
+def init():
+    if not exists("main"):
+        raise Refused("the project needs a `main` branch with at least one commit")
+    if not exists("develop"):
+        git("branch", "develop", "main")
+    exclude = root() / ".git" / "info" / "exclude"
+    exclude.parent.mkdir(exist_ok=True)
+    with exclude.open("a") as file:
+        file.write(f"/{WORKTREES}/\n")
+
+
+def folder(name):
+    return root() / WORKTREES / name
+
+
+def group_branch(group):
+    branch = f"group/{group}"
+    if not exists(branch):
+        git("branch", branch, "develop")
+    return branch
+
+
+def worktree(name, branch, base):
+    """The lasting worktree for a branch, brought up to date if its work is already in the base."""
+    place = folder(name)
+    if not exists(branch):
+        git("branch", branch, base)
+    if not place.exists():
+        git("worktree", "add", str(place), branch)
+    elif contains(base, branch):
+        git("merge", "--ff-only", "--quiet", base, cwd=place)
+    return place
+
+
+def merge(place, other):
+    """Bring another branch into a worktree. Returns the files in conflict, if any."""
+    done = run("merge", "--quiet", "--no-edit", other, cwd=place)
+    if done.returncode == 0:
+        return []
+    files = git("diff", "--name-only", "--diff-filter=U", cwd=place).splitlines()
+    if not files:
+        raise Refused(f"git merge failed: {done.stderr.strip() or done.stdout.strip()}")
+    git("merge", "--abort", cwd=place)
+    return files
+
+
+def fast_forward(branch, commit):
+    """Move a branch forward to a commit. False if the branch has other work in the meantime."""
+    old = head(branch)
+    if not contains(commit, old):
+        return False
+    if place := _checked_out(branch):
+        git("merge", "--ff-only", "--quiet", commit, cwd=place)
+        return True
+    # Git compares with the old value again, in case another agent moved the branch just now.
+    return run("update-ref", f"refs/heads/{branch}", commit, old).returncode == 0
+
+
+def _checked_out(branch):
+    place = None
+    for line in git("worktree", "list", "--porcelain").splitlines():
+        if line.startswith("worktree "):
+            place = line.removeprefix("worktree ")
+        elif line == f"branch refs/heads/{branch}":
+            return place
+    return None
+
+
+def target(item):
+    """The branch an item's work joins."""
+    return group_branch(item.meta["group"]) if item.meta.get("group") else "develop"
+
+
+def detached(name, ref):
+    """A worktree for looking at a commit, not for changing it."""
+    place = folder(name)
+    if place.exists():
+        git("checkout", "--quiet", "--detach", ref, cwd=place)
+    else:
+        git("worktree", "add", "--detach", str(place), ref)
+    return place
+
+
+def remove(name):
+    """Tidy up after finished work. Git keeps the worktree if anything in it is not committed."""
+    if folder(name).exists():
+        run("worktree", "remove", str(folder(name)))
+    run("branch", "--delete", f"task/{name}")
+
+
+def same(one, other, besides):
+    """Whether two commits differ in nothing but one folder."""
+    return run("diff", "--quiet", one, other, "--", ".", f":(exclude){besides}").returncode == 0
+
+
+@contextmanager
+def lock(name):
+    """Only one agent at a time gets past this. The system frees it if the program dies."""
+    with (root() / ".git" / f"task-{name}.lock").open("w") as file:
+        fcntl.flock(file, fcntl.LOCK_EX)
+        yield

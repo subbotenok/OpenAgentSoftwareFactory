@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the command from the caller's folder, without installing anything.
+here=$(dirname "$(dirname "$(readlink -f "$0")")")
+PYTHONPATH="$here" exec python3 -m task "$@"

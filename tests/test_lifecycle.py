@@ -1,0 +1,155 @@
+"""Verifies sections 3, 4 and 6 of the design: from idea to development."""
+
+import threading
+
+from task import store
+from task.cli import main
+
+
+def test_draft_waits_for_approval(project):
+    new = project.do("main", "add", "Append", "--parent", project.epic(), "--group", "log")
+    assert project.status(new) == "Draft"
+    project.refuse("architect", "claim", new)
+
+
+def test_approving_an_epic_approves_its_breakdown(project):
+    epic = project.epic()
+    new = project.do("main", "add", "Append", "--parent", epic, "--group", "log")
+    project.do("main", "approve", epic)
+    assert project.status(new) == "TODO"
+
+
+def test_task_without_an_epic_cannot_be_approved(project):
+    new = project.do("developer", "propose", "Log is slow").split(":")[0]
+    assert project.status(new) == "Draft"
+    assert "epic" in project.refuse("main", "approve", new)
+
+
+def test_criteria_are_numbered(project):
+    new = project.task(project.epic(), "Append", "--ac", "second")
+    said = project.do("main", "show", new)
+    assert "AC-1: Append works" in said
+    assert "AC-2: second" in said
+
+
+def test_architect_claims_and_routes(project):
+    new = project.task(project.epic())
+    project.do("architect", "claim", new)
+    assert project.status(new) == "In Analysis"
+    project.do("architect", "edit", new, "--scope", "src")
+    project.do("architect", "route", new, "tdd")
+    assert project.status(new) == "Ready for TDD"
+
+
+def test_only_the_right_role_claims(project):
+    new = project.task(project.epic())
+    assert "architect" in project.refuse("developer", "claim", new)
+
+
+def test_a_role_may_use_only_its_commands(project):
+    new = project.task(project.epic())
+    project.do("architect", "claim", new)
+    assert "may not" in project.refuse("developer", "route", new, "dev")
+
+
+def test_route_needs_scope_criteria_and_group(project):
+    epic = project.epic()
+    new = project.do("main", "add", "Vague", "--parent", epic)
+    project.do("main", "approve", new)
+    project.do("architect", "claim", new)
+    said = project.refuse("architect", "route", new, "dev")
+    assert all(word in said for word in ("scope", "criteria", "group"))
+
+
+def test_route_refuses_an_unknown_requirement(project):
+    new = project.task(project.epic(), "Append", "--req", "LOG-9")
+    project.do("architect", "claim", new)
+    project.do("architect", "edit", new, "--scope", "src")
+    assert "LOG-9" in project.refuse("architect", "route", new, "dev")
+
+
+def test_two_agents_cannot_claim_the_same_task(started, monkeypatch):
+    new = started.the_task
+    together = threading.Barrier(2)
+    load = store.load
+
+    def load_then_wait():
+        items = load()
+        together.wait()
+        return items
+
+    monkeypatch.setattr(store, "load", load_then_wait)
+    codes = []
+    agents = [
+        threading.Thread(target=lambda: codes.append(main(["--as", "developer", "claim", new])))
+        for _ in range(2)
+    ]
+    for agent in agents:
+        agent.start()
+    for agent in agents:
+        agent.join()
+    assert sorted(codes) == [0, 1]
+
+
+def test_the_task_changes_only_before_it_is_routed(started):
+    new = started.the_task
+    started.refuse("architect", "edit", new, "--ac", "one more")
+    started.refuse("main", "edit", new, "--ac", "one more")
+
+
+def test_unclaim_puts_the_task_back_with_a_note(project):
+    new = project.routed(project.epic(), to="devops")
+    project.do("devops", "claim", new)
+    project.do("main", "unclaim", new, "--note", "agent stopped")
+    assert project.status(new) == "Ready for DevOps"
+    assert "agent stopped" in project.do("main", "show", new)
+
+
+def test_dependency_outside_the_group_waits_for_develop(project):
+    epic = project.epic()
+    first = project.routed(epic, "First", group="one")
+    second = project.routed(epic, "Second", "--depends", first, group="two")
+    assert first in project.refuse("developer", "claim", second)
+
+
+def test_groups_may_not_wait_for_each_other(project):
+    epic = project.epic()
+    a = project.routed(epic, "A", group="one")
+    b = project.routed(epic, "B", "--depends", a, group="two")
+    c = project.task(epic, "C", "--depends", b, group="one")
+    project.do("architect", "claim", c)
+    project.do("architect", "edit", c, "--scope", "src")
+    assert "circle" in project.refuse("architect", "route", c, "dev")
+
+
+def test_split_needs_every_criterion_covered(project):
+    parent = project.task(project.epic(), "Replication", "--ac", "receives")
+    project.do("architect", "claim", parent)
+    project.do("architect", "add", "Send", "--parent", parent, "--covers", "AC-1")
+    assert "AC-2" in project.refuse("architect", "split", parent)
+    child = project.do("architect", "add", "Receive", "--parent", parent, "--covers", "AC-2")
+    project.do("architect", "split", parent)
+    assert project.status(parent) == "Split"
+    assert project.status(child) == "TODO"
+
+
+def test_a_question_reaches_the_user_after_two_architects(project):
+    new = project.task(project.epic())
+    project.do("architect", "claim", new)
+    project.do("architect", "return", new, "--to", "user", "--blocking", "which format?")
+    assert project.status(new) == "TODO"
+    project.do("architect", "claim", new)
+    project.do("architect", "return", new, "--to", "user", "--blocking", "which format?")
+    assert project.status(new) == "User Refinement Needed"
+    project.do("main", "answer", new, "JSON")
+    assert project.status(new) == "TODO"
+    assert "JSON" in project.do("main", "show", new)
+
+
+def test_cancelled_task_no_longer_blocks(project):
+    epic = project.epic()
+    first = project.routed(epic, "First", group="one")
+    second = project.routed(epic, "Second", "--depends", first, group="two")
+    project.do("main", "cancel", first, "--note", "not needed")
+    assert project.status(first) == "Cancelled"
+    project.do("developer", "claim", second)

@@ -1,7 +1,7 @@
 # agentkit: the agent environment
 
-Status: **third draft**, 2026-12-27, with the owner's decisions of that day. Nothing described here
-is built yet. Section 17 lists what is decided and what is still open.
+Status: **third draft**, 2026-12-27, with the owner's decisions of that day. The `task`
+command is built. The roles, hooks and project setup are not. Section 17 lists what is decided and what is still open.
 
 ## 1. Purpose
 
@@ -64,7 +64,7 @@ Six principles shape everything below:
 
 | Part | Origin | Why |
 |---|---|---|
-| Beads, on a local Dolt server | existing, pinned version | Tasks, dependencies and history. The server mode lets several agents write at once |
+| Beads, version 1.4.2 | existing, pinned version | Tasks, dependencies and history. It runs without a server: in our test it kept eight simultaneous agents apart |
 | Claude Code subagents | existing | One file per role, with its own model, tools and fresh context |
 | Superpowers skills | existing, adapted (MIT) | Working methods for TDD, code review and worktrees |
 | Anthropic's Skill Creator | existing | Writing skills and comparing their versions (section 14) |
@@ -203,9 +203,9 @@ A task is put on hold only with all three of these, and `task` refuses it otherw
 |---|---|
 | Reason | "The storage format is not decided" |
 | Resume condition that can be checked | task X is Done / a date / a command succeeds / the user decides Y |
-| Status to return to | Ready for Dev |
+| Why the condition can actually be met | "X is in the current sprint" |
 
-The agent must also state why the condition can actually be met. If it can't, the task belongs in User
+The task later returns to the queue it came from. If the condition can't be met, the task belongs in User
 Refinement Needed instead. The Main Agent runs `task holds` regularly, which lists the tasks whose
 condition is now met. Committed work stays on the task branch meanwhile.
 
@@ -221,7 +221,7 @@ The place a task returns to depends on what is wrong, not on who found it:
 | A test is wrong, or a criterion has no real test | Ready for TDD | Developer, Reviewer, QA |
 | The proper fix lies outside the task's scope | TODO, for the Architect to widen the scope or add a task | Developer, Reviewer |
 | The task contradicts itself or the architecture | TODO, for the Architect | anyone |
-| Only the user can decide | User Refinement Needed | anyone |
+| Only the user can decide | TODO, then User Refinement Needed if two Architects can't settle it | anyone |
 
 A task that did not go through TDD has its tests corrected by the Developer.
 
@@ -753,6 +753,7 @@ parts at the start of every sprint.
 | Command | Used by | Effect |
 |---|---|---|
 | `task add`, `task edit` | Main Agent, Architect | Create or change an epic or task |
+| `task approve`, `task answer`, `task cancel` | Main Agent, on your word | Approve a Draft or an epic, pass on your answer, drop a task |
 | `task propose` | everyone | Record something noticed, as a Draft for you and the Main Agent |
 | `task next`, `task show`, `task holds` | everyone | Read the queue, one task, or the holds |
 | `task claim`, `task unclaim` | working roles | Take a task, or give it back |
@@ -764,6 +765,9 @@ parts at the start of every sprint.
 | `task board`, `task stats` | Main Agent | Watch the work, and the figures for the evaluation |
 | `task env` | QA, Developer, DevOps | Reserve or free a test environment |
 | `task publish` | Main Agent, after your approval | Bring `develop` into `main` and tag the release |
+
+Each call names its role, as in `task --as reviewer pass ID`. Tokens are not in `task stats` yet: only the
+session that starts the agents sees them, so this comes with the roles.
 
 **Hard limits, enforced by hooks:**
 
@@ -808,19 +812,17 @@ hooks saw.
 | Orchestration | By the Main Agent. A separate orchestrator is the second experiment, if problems appear |
 | Simplicity | Comes before extensibility. Patches layered on faulty code are returned |
 | Code | Uniform, easy to find with `grep`, and it names the requirement it implements |
-| QA work | One queue for everything, whoever it comes from |
+| QA work | One queue for everything, whoever it comes from. No QA architect (section 10) |
+| Licence | GPL-3.0-or-later, and 0BSD for the templates |
+| Sprints | You confirm each goal. Development waits until you have tried the increment, planning goes on |
+| Changes to the agents | You adopt them, from a short summary of the comparison |
 | Publication | On GitHub, under a GPL-like licence, independent of any technology |
 
 **Still open:**
 
 | # | Question | Proposal |
 |---|---|---|
-| 1 | Name | `agentkit`, after checking that it is free enough on GitHub |
-| 2 | Which licence? | GPL-3.0-or-later, as explained below |
-| 3 | Do you confirm the goal of each sprint? | Yes, with one short answer |
-| 4 | Does the next sprint wait until you have tried the increment? | Planning and analysis go on, development waits |
-| 5 | Who adopts a change to the agents after a comparison? | You, from a short summary |
-| 6 | Who looks after QA's work? | `task` fills the queue, the Architect answers for its content, and there is no QA architect (section 10) |
+| 1 | Name | It starts with "Free" and uses words people search for |
 
 **Licence.** Most of the comparable projects I looked at use permissive licences: Beads, Superpowers,
 BMAD, Gas Town and Gas City use MIT, and agtx uses Apache-2.0. Only kandev uses a GPL-type licence, the
@@ -848,12 +850,14 @@ FreeBallroomComp is then the in-depth test of the environment, and valuable in i
 teaches us about the process goes into agentkit. Its private reference material never does. Its
 requirements have no numbers yet, so they get them before its first epic.
 
+Tested so far: the conditional status change in Beads prevents two simultaneous claims. Eight agents
+claimed one task three times over, and exactly one of them won each time.
+
 These assumptions are not yet tested:
 
-1. The conditional status change in Beads really prevents two simultaneous claims.
-2. A hook can reliably tell which role is calling, and in which worktree.
-3. Subagents work well in a worktree that outlives them.
-4. One Opus Reviewer finds the planted defects. We also count what QA finds after it.
-5. Five agents run without getting in each other's way.
-6. The Main Agent can see how much of the subscription limit is left. If not, it goes by the tokens
+1. A hook can reliably tell which role is calling, and in which worktree.
+2. Subagents work well in a worktree that outlives them.
+3. One Opus Reviewer finds the planted defects. We also count what QA finds after it.
+4. Five agents run without getting in each other's way.
+5. The Main Agent can see how much of the subscription limit is left. If not, it goes by the tokens
    each agent reports.

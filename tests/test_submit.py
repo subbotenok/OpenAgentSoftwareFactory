@@ -1,0 +1,152 @@
+"""Verifies sections 8 and 9 of the design: TDD, static analysis and checks."""
+
+import pytest
+from conftest import git, write
+
+
+@pytest.fixture
+def project(copy, request):
+    return copy("tdd" if "tdd" in request.fixturenames else "requirement")
+
+
+@pytest.fixture
+def claimed(project):
+    project.do("developer", "claim", project.the_task)
+    return project.the_task
+
+
+GOOD = {
+    "src/log.sh": "# Implements: LOG-1\ntrue\n",
+    "tests/test_log.sh": "# Verifies: LOG-1\ntrue\n",
+}
+
+
+def test_good_work_goes_to_review(project, claimed):
+    write(project.worktree(claimed), GOOD)
+    project.do("developer", "submit", claimed)
+    assert project.status(claimed) == "Ready for Review"
+
+
+def test_a_failed_check_stays_with_the_developer(project, claimed):
+    write(project.worktree(claimed), GOOD | {"tests/test_log.sh": "echo broken LOG-1; false\n"})
+    assert "broken LOG-1" in project.refuse("developer", "submit", claimed)
+    assert project.status(claimed) == "In Progress"
+
+
+def test_uncommitted_work_is_refused(project, claimed):
+    write(project.worktree(claimed), GOOD)
+    (project.worktree(claimed) / "src/forgotten.sh").write_text("true\n")
+    assert "forgotten.sh" in project.refuse("developer", "submit", claimed)
+
+
+def test_nothing_changed_is_refused(project, claimed):
+    assert "nothing" in project.refuse("developer", "submit", claimed)
+
+
+def test_a_file_outside_the_scope_is_refused(project, claimed):
+    write(project.worktree(claimed), GOOD | {"docs/extra.md": "x\n"})
+    assert "docs/extra.md" in project.refuse("developer", "submit", claimed)
+
+
+def test_scope_does_not_match_a_similar_name(project, claimed):
+    write(project.worktree(claimed), GOOD | {"src2/log.sh": "true\n"})
+    assert "src2/log.sh" in project.refuse("developer", "submit", claimed)
+
+
+def test_a_file_moved_out_of_the_scope_is_refused(project, claimed):
+    write(project.worktree(claimed), GOOD)
+    git(project.worktree(claimed), "mv", "docs/requirements.md", "src/requirements.md")
+    git(project.worktree(claimed), "commit", "-qm", "move")
+    assert "docs/requirements.md" in project.refuse("developer", "submit", claimed)
+
+
+def test_a_secret_is_refused(project, claimed):
+    key = "-----BEGIN RSA PRIVATE" + " KEY-----"
+    write(project.worktree(claimed), GOOD | {"src/key.pem": f"{key}\n"})
+    said = project.refuse("developer", "submit", claimed)
+    assert "secret" in said
+    assert "src/key.pem" in said
+
+
+@pytest.mark.parametrize("place", ["code", "tests"])
+def test_the_requirement_must_be_named(project, claimed, place):
+    silent = {"code": "src/log.sh", "tests": "tests/test_log.sh"}[place]
+    write(project.worktree(claimed), GOOD | {silent: "true\n"})
+    said = project.refuse("developer", "submit", claimed)
+    assert "LOG-1" in said
+    assert place in said
+
+
+def test_an_absent_check_is_reported_as_absent(project, claimed):
+    write(project.worktree(claimed), GOOD)
+    project.do("developer", "submit", claimed)
+    said = project.do("reviewer", "show", claimed)
+    assert "lint: absent" in said
+    assert "test: passed" in said
+
+
+def test_the_reviewer_sees_how_much_was_added_and_removed(project, claimed):
+    folder = project.worktree(claimed)
+    write(folder, GOOD)
+    write(folder, {"src/log.sh": "# Implements: LOG-1\n:\n"})
+    project.do("developer", "submit", claimed)
+    assert "+5 -1" in project.do("reviewer", "show", claimed)
+
+
+# --- TDD ---
+
+
+@pytest.fixture
+def tdd(project):
+    project.do("tdd", "claim", project.the_task)
+    return project.the_task
+
+
+def failing(task_id):
+    return {"tests/test_log.sh": f"# Verifies: {task_id} AC-1\nsh src/log.sh\n"}
+
+
+def test_failing_tests_go_on_to_development(project, tdd):
+    write(project.worktree(tdd), failing(tdd))
+    project.do("tdd", "submit", tdd, "--note", "src/log.sh does not exist yet")
+    assert project.status(tdd) == "Ready for Dev"
+
+
+def test_tests_that_pass_prove_nothing(project, tdd):
+    write(project.worktree(tdd), {"tests/test_log.sh": f"# {tdd} AC-1\ntrue\n"})
+    assert "pass" in project.refuse("tdd", "submit", tdd, "--note", "x")
+
+
+def test_every_tdd_criterion_needs_a_test(project, tdd):
+    write(project.worktree(tdd), {"tests/test_log.sh": f"# {tdd} AC-11\nfalse\n"})
+    assert "AC-1" in project.refuse("tdd", "submit", tdd, "--note", "x")
+
+
+def test_the_failure_must_be_explained(project, tdd):
+    write(project.worktree(tdd), failing(tdd))
+    assert "--note" in project.refuse("tdd", "submit", tdd)
+
+
+def test_the_developer_cannot_change_locked_tests(project, tdd):
+    folder = project.worktree(tdd)
+    write(folder, failing(tdd))
+    project.do("tdd", "submit", tdd, "--note", "x")
+    project.do("developer", "claim", tdd)
+    write(folder, {"src/log.sh": "true\n", "tests/test_log.sh": "true\n"})
+    assert "tests/test_log.sh" in project.refuse("developer", "submit", tdd)
+    write(folder, failing(tdd) | {"tests/test_mine.sh": "true\n"})
+    project.do("developer", "submit", tdd)
+
+
+def test_corrected_tests_may_pass_when_the_code_exists(project, tdd):
+    folder = project.worktree(tdd)
+    write(folder, failing(tdd))
+    project.do("tdd", "submit", tdd, "--note", "x")
+    project.do("developer", "claim", tdd)
+    write(folder, {"src/log.sh": "true\n"})
+    project.do("developer", "return", tdd, "--to", "tdd", "--blocking", "AC-1 is untested")
+    project.do("tdd", "claim", tdd)
+    write(folder, {"tests/test_log.sh": f"# {tdd} AC-1\nsh src/log.sh && true\n"})
+    project.do("tdd", "submit", tdd, "--note", "corrected")
+    project.do("developer", "claim", tdd)
+    project.do("developer", "submit", tdd)

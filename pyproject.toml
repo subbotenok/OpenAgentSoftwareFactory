@@ -1,0 +1,38 @@
+[project]
+name = "agentkit"
+version = "0.1.0"
+description = "An environment in which AI agents build a software project from idea to tested release"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest", "pytest-xdist", "ruff", "ty"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q -n 12"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*.md"]  # examples in the documents are laid out by hand
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "ANN",      # `ty` checks what can be inferred; argparse values have no useful types
+    "CPY",      # the licence is stated once, in LICENSE
+    "D",        # docstrings are written where they say something the name does not
+    "COM812",   # conflicts with the formatter
+    "EM", "TRY003",  # error texts stay next to the condition that raises them
+    "T201",     # the command prints its results
+    "S603", "S607",  # it runs git and bd by name
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "PLR2004", "INP001"]
+
+[tool.ty.environment]
+python-version = "3.11"
