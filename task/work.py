@@ -54,7 +54,7 @@ def claim(items, args):
     if qa.kind(item) and not qa.is_scenario_work(item):
         return qa.start(items, find(store.load(), item.id))
     place = repo.worktree(item.id, f"task/{item.id}", repo.target(item))
-    return f"{item.id} is yours; work in {place}"
+    return f"{item.id} is yours; work in {place}, compare with {repo.target(item)}"
 
 
 def _claimed(items, args):

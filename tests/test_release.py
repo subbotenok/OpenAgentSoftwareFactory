@@ -65,3 +65,26 @@ def test_the_figures_show_where_work_came_back(started):
     said = started.do("main", "stats")
     assert "In Review: returned 1" in said
     assert "In Progress: submitted 1" in said
+
+
+def test_a_release_names_the_factory(reviewed):
+    released_up_to_regression(reviewed)
+    git(reviewed.root, "checkout", "-q", "develop")
+    write(reviewed.root, {"README.md": "# Log\n"})
+    assert "Built with" in reviewed.refuse("main", "publish", "v1", "--approved")
+
+
+def test_about_shows_the_legal_notice(project):
+    said = project.do("main", "about")
+    assert "free of charge" in said
+    assert "Affero General Public License" in said
+
+
+def test_the_figures_show_what_each_role_spent(started):
+    task = started.the_task
+    started.do("main", "spent", task, "developer", "sonnet", "1000")
+    started.do("main", "spent", task, "developer", "sonnet", "500")
+    started.do("main", "spent", task, "reviewer", "opus", "700")
+    said = started.do("main", "stats")
+    assert "developer sonnet: 1500 tokens in 2 runs" in said
+    assert "reviewer opus: 700 tokens in 1 runs" in said

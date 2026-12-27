@@ -54,6 +54,8 @@ COMMANDS = {
     "holds": ROLES,
     "board": ROLES,
     "stats": ROLES,
+    "about": ROLES,
+    "spent": ("main",),
     "claim": WORKERS,
     "unclaim": ROLES,
     "route": ("architect",),
@@ -67,6 +69,7 @@ COMMANDS = {
     "env": ("qa", "developer", "devops", "main"),
     "publish": ("main",),
 }
+READING = ("show", "next", "holds", "board", "stats", "about")  # anyone may look, without --as
 
 
 def queue_of(item):

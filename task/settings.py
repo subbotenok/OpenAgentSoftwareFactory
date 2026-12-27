@@ -5,7 +5,7 @@ import tomllib
 from task import repo
 from task.rules import Refused
 
-FILE = "agentkit.toml"
+FILE = "factory.toml"
 DEFAULTS = {
     "commands": {},
     "paths": {

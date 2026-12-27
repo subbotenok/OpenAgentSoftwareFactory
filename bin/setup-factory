@@ -1,0 +1,52 @@
+#!/bin/sh
+# Prepares this computer: installs Beads and switches off its usage reports. Safe to run again.
+# The Main Agent runs it; nothing needs root. Implements: design section 15.
+set -eu
+
+version=1.4.2
+target=${1:-$HOME/.local/bin}
+
+for tool in git python3 curl tar; do
+    command -v "$tool" >/dev/null || { echo "missing: $tool; install it first" >&2; exit 1; }
+done
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' ||
+    { echo "Python 3.11 or newer is needed" >&2; exit 1; }
+
+# Checksums of the release's own files, so that a changed download is refused.
+case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64)
+        name=linux_amd64 sum=14b7d8edd3c45a1799f45bdfdfcf1a57dd85a83ec05432d9bcc8f4eb434d676b ;;
+    Linux-aarch64)
+        name=linux_arm64 sum=984bb87255cba294343b22cc2e783531edf2e08842a1eb4b5568313dd80f3318 ;;
+    Darwin-x86_64)
+        name=darwin_amd64 sum=cfbfdff8a78cba9b95177dc1090d0dc95f9b7dd658d123fc9423c4c83f95baeb ;;
+    Darwin-arm64)
+        name=darwin_arm64 sum=78456b1e8db1f77033b36237adcb77212c68882d57148eae7d530af0758e7673 ;;
+    *) echo "no Beads for $(uname -sm)" >&2; exit 1 ;;
+esac
+
+bd=$target/bd
+if ! DO_NOT_TRACK=1 "$bd" version 2>/dev/null | grep -q "version $version "; then
+    if [ -e "$bd" ]; then
+        # An upgrade changes existing task databases for good, so it is the user's decision.
+        echo "$bd is another version of Beads; back up and replace it by hand" >&2
+        exit 1
+    fi
+    work=$(mktemp -d)
+    trap 'rm -r "$work"' EXIT
+    curl -fsSL -o "$work/beads.tar.gz" \
+        "https://github.com/gastownhall/beads/releases/download/v$version/beads_${version}_$name.tar.gz"
+    if command -v sha256sum >/dev/null; then
+        got=$(sha256sum "$work/beads.tar.gz")
+    else
+        got=$(shasum -a 256 "$work/beads.tar.gz")
+    fi
+    [ "${got%% *}" = "$sum" ] || { echo "the download has a wrong checksum" >&2; exit 1; }
+    tar -xzf "$work/beads.tar.gz" -C "$work" bd
+    mkdir -p "$target"
+    install -m 755 "$work/bd" "$bd"
+fi
+
+DO_NOT_TRACK=1 "$bd" metrics off >/dev/null
+echo "Beads $version is in $target, and its usage reports are off"
+case ":$PATH:" in *":$target:"*) ;; *) echo "add $target to your PATH" ;; esac

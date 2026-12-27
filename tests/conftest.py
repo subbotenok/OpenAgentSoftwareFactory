@@ -81,7 +81,8 @@ def _build(root):
     git(root, "config", "user.name", "Test")
     git(root, "config", "user.email", "test@example.invalid")
     files = {
-        "agentkit.toml": SETTINGS,
+        "factory.toml": SETTINGS,
+        "README.md": "Built with OpenAgenticSoftwareFactory\n",
         "docs/requirements.md": "LOG-1 append an event\nLOG-2 one writer\n",
         "tests/run.sh": RUN_TESTS,
     }

@@ -17,7 +17,7 @@ def _entries(items, wanted, group):
     return [i for i in items.values() if kind(i) == wanted and i.meta.get("group") == group]
 
 
-def _members(items, group):
+def group_members(items, group):
     """The tasks a group consists of."""
     return [
         item
@@ -53,7 +53,7 @@ def fill_queue(group, epic):
     with repo.lock("qa-queue"):  # two Architects may finish at the same moment
         items = store.load()
         scenarios = _entries(items, "scenarios", group)
-        routed = [item for item in _members(items, group) if item.status not in BEFORE_ROUTING]
+        routed = [item for item in group_members(items, group) if item.status not in BEFORE_ROUTING]
         missing = _uncovered(routed, repo.group_branch(group))
         if missing and all(entry.status in CLOSED for entry in scenarios):
             _create(f"Write scenarios for group {group}", "scenarios", epic, group=group)
@@ -76,7 +76,7 @@ def settle(item):
     with repo.lock("qa-queue"):
         items = store.load()
         group = item.meta.get("group")
-        if group and not _members(items, group):
+        if group and not group_members(items, group):
             for entry in (*_entries(items, "scenarios", group), *_entries(items, "test", group)):
                 if entry.status not in CLOSED:
                     store.change(entry, "Cancelled")
@@ -112,7 +112,7 @@ def obstacles(items, entry):
     if kind(entry) == "upkeep":
         return []
     group = entry.meta["group"]
-    members = _members(items, group)
+    members = group_members(items, group)
     if kind(entry) == "scenarios":
         return [f"waits for the analysis of {i.id}" for i in members if i.status in BEFORE_ROUTING]
     found = _waits(_entries(items, "scenarios", group), "scenarios")
@@ -140,7 +140,7 @@ def start(items, entry):
         place = repo.detached(entry.id, "develop")
         store.change(entry, commit=repo.head(cwd=place))
         return f"{entry.id} is yours; deploy from {place}"
-    for member in _members(items, entry.meta["group"]):
+    for member in group_members(items, entry.meta["group"]):
         store.change(member, "In QA")
     place = repo.worktree(entry.id, repo.group_branch(entry.meta["group"]), "develop")
     problem = checks.bring_in(place, "develop")
@@ -153,7 +153,7 @@ def start(items, entry):
 def free_members(items, entry, besides=None):
     """The other tasks of a group wait again when its test stops."""
     if kind(entry) == "test":
-        for member in _members(items, entry.meta["group"]):
+        for member in group_members(items, entry.meta["group"]):
             if member.status == "In QA" and member is not besides:
                 store.change(member, "Ready for QA")
 
@@ -173,7 +173,7 @@ def submit(entry, args):
     if outside := [path for path in files if not checks.under(path, [place])]:
         raise Refused(f"QA changes only {place}: {', '.join(outside)}")
     if kind(entry) == "scenarios":
-        members = _members(store.load(), entry.meta["group"])
+        members = group_members(store.load(), entry.meta["group"])
         if missing := _uncovered(members, repo.head(cwd=folder)):
             raise Refused(f"no scenario names: {', '.join(missing)}")
     commit = repo.head(cwd=folder)
@@ -190,7 +190,7 @@ def finish(entry, records):
     store.change(entry, "Done", records=records)
     repo.remove(entry.id)
     settle(entry)
-    return f"{entry.id} is Done"
+    return f"{entry.id} is Done; its folder is gone, so go back to {repo.root()}"
 
 
 def give_pass(items, entry, args):
@@ -206,10 +206,10 @@ def give_pass(items, entry, args):
         free_members(items, entry)
         store.change(entry, "Ready for QA")
         return "develop has moved since the test started, so the group is tested again"
-    for member in _members(items, entry.meta["group"]):
+    for member in group_members(items, entry.meta["group"]):
         store.change(member, "Done")
         repo.remove(member.id)
-    for member in _members(items, entry.meta["group"]):
+    for member in group_members(items, entry.meta["group"]):
         settle(member)
     return finish(entry, records)
 

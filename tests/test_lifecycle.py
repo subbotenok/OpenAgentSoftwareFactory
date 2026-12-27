@@ -2,6 +2,8 @@
 
 import threading
 
+import pytest
+
 from task import store
 from task.cli import main
 
@@ -153,3 +155,17 @@ def test_cancelled_task_no_longer_blocks(project):
     project.do("main", "cancel", first, "--note", "not needed")
     assert project.status(first) == "Cancelled"
     project.do("developer", "claim", second)
+
+
+@pytest.mark.usefixtures("project")
+def test_reading_needs_no_role_and_writing_does(capsys):
+    assert main(["board"]) == 0
+    assert main(["propose", "Something"]) == 1
+    assert "--as ROLE" in capsys.readouterr().err
+
+
+def test_the_board_says_what_a_waiting_entry_waits_for(project):
+    task = project.routed(project.epic())
+    board = project.do("main", "board").splitlines()
+    line = next(line for line in board if "Test group" in line)
+    assert f"waits for {task} (Ready for Dev)" in line

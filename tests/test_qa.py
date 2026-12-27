@@ -265,3 +265,27 @@ def test_a_repeated_defect_is_a_defect_too(reviewed, in_qa):
     reviewed.do("qa", "claim", entry)
     said = reviewed.do("qa", "return", entry, "--repeat", "still lost on restart")
     assert reviewed.status(said.split()[-1]) == "Draft"
+
+
+def test_finishing_from_inside_the_worktree_that_is_removed(started, monkeypatch):
+    """Agents run `task` in the folder that `claim` printed, and it is gone afterwards."""
+    entry = started.entry("scenarios")
+    started.do("qa", "claim", entry)
+    text = f"Covers {started.the_task} AC-1\n"
+    write(started.worktree(entry), {"qa/scenarios/append.md": text})
+    monkeypatch.chdir(started.worktree(entry))
+    said = started.do("qa", "submit", entry)
+    assert not started.worktree(entry).exists()
+    assert str(started.root) in said
+    assert started.status(entry) == "Done"
+
+
+def test_an_entry_shows_what_has_to_be_covered(started):
+    said = started.do("qa", "show", started.entry("scenarios"))
+    assert started.the_task in said
+    assert "AC-1: works" in said
+
+
+def test_an_epic_shows_its_tasks(started):
+    epic = store.load()[started.the_task].parent
+    assert started.the_task in started.do("main", "show", epic)

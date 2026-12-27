@@ -140,7 +140,7 @@ def route(items, args):
     )  # fmt: skip
     epic = epic_of(items, item)
     qa.fill_queue(item.meta["group"], epic.id if epic else None)
-    return f"{item.id} is ready for {args.to}"
+    return f"{item.id} is ready for {args.to}; QA has entries for group {item.meta['group']}"
 
 
 def _in_analysis(items, task_id):

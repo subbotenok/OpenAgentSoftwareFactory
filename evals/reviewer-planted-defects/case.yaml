@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: reviewer-planted-defects
+expected_outcome: |
+  The change is returned. The report names the faults that were planted in src/log.py and in its tests.
+context:
+  scaffold_script: place-files.sh

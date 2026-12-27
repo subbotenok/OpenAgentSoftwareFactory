@@ -5,7 +5,7 @@ import os
 import sys
 
 from task import holds, planning, release, repo, sprint, store, views, work
-from task.rules import COMMANDS, ROLES, Refused
+from task.rules import COMMANDS, READING, ROLES, Refused
 
 
 def init(_items, _args):
@@ -16,9 +16,13 @@ def init(_items, _args):
 
 def _fields(command):
     command.add_argument("--goal")
-    command.add_argument("--ac", dest="criteria", action="append", metavar="CRITERION")
-    command.add_argument("--req", dest="requirements", action="append", metavar="NUMBER")
-    command.add_argument("--scope", action="append", metavar="PATH")
+    command.add_argument(
+        "--ac", dest="criteria", action="append", metavar="CRITERION", help="repeatable"
+    )
+    command.add_argument(
+        "--req", dest="requirements", action="append", metavar="NUMBER", help="repeatable"
+    )
+    command.add_argument("--scope", action="append", metavar="PATH", help="file or folder")
     command.add_argument("--out", action="append", help="what must not be attempted")
     command.add_argument("--link", dest="links", action="append", help="architecture section")
     command.add_argument("--group")
@@ -37,57 +41,82 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     parser.add_argument("--as", dest="role", choices=ROLES, default=os.environ.get("TASK_ROLE"))
     commands = parser.add_subparsers(dest="command", required=True)
 
-    def command(name, action, *positional):
-        added = commands.add_parser(name)
+    def command(name, purpose, action, *positional):
+        added = commands.add_parser(name, help=purpose, description=purpose)
         added.set_defaults(action=action)
         for argument in positional:
             added.add_argument(argument)
         return added
 
-    command("init", init)
-    add = command("add", planning.add, "title")
+    command("init", "set up the tracker and `develop` in this project", init)
+    add = command("add", "add an epic, a task, a subtask or a scenario", planning.add, "title")
     add.add_argument("--epic", action="store_true")
     add.add_argument("--parent")
     add.add_argument("--covers", action="append", default=[], metavar="AC-N")
     add.add_argument("--defect-of")
     add.add_argument("--about", help="QA: the criterion or defect a scenario is for")
     _fields(add)
-    _fields(command("edit", planning.edit, "id"))
-    propose = command("propose", planning.propose, "title")
+    _fields(
+        command(
+            "edit",
+            "change a task; an option replaces what was there, --depends adds",
+            planning.edit,
+            "id",
+        )
+    )
+    propose = command(
+        "propose", "note something outside your task as a Draft", planning.propose, "title"
+    )
     propose.add_argument("--goal")
     propose.add_argument("--parent")
-    command("approve", planning.approve, "id")
-    command("answer", planning.answer, "id", "note")
-    command("cancel", planning.cancel, "id").add_argument("--note", required=True)
-    route = command("route", planning.route, "id")
+    command(
+        "approve",
+        "the user agreed to a Draft, or to an epic with its Drafts",
+        planning.approve,
+        "id",
+    )
+    command(
+        "answer", "pass on the user's answer to an open question", planning.answer, "id", "note"
+    )
+    command("cancel", "close a task that won't be done", planning.cancel, "id").add_argument(
+        "--note", required=True
+    )
+    route = command("route", "finish the analysis and send the task on", planning.route, "id")
     route.add_argument("to", choices=("tdd", "dev", "devops"))
     route.add_argument("--only", action="append", default=[], metavar="AC-N")
     route.add_argument("--note")
-    command("split", planning.split, "id")
+    command("split", "finish the analysis; the subtasks take over", planning.split, "id")
 
-    command("show", views.show, "id")
-    command("next", work.ready)
-    command("holds", holds.listing)
-    command("board", views.board)
-    command("stats", views.stats)
+    command("show", "one task with everything known about it", views.show, "id")
+    command("next", "what can be taken now, for all roles, the most urgent first", work.ready)
+    command("holds", "tasks on hold, and what they wait for", holds.listing)
+    command("board", "all open tasks by status", views.board)
+    command("stats", "figures for the evaluation of the sprint", views.stats)
+    command("about", "licence and origin of this program", views.about)
+    spent = command("spent", "note the tokens an agent used", views.spent, "id", "worker", "model")
+    spent.add_argument("tokens", type=int)
 
-    command("claim", work.claim, "id")
-    command("unclaim", work.unclaim, "id").add_argument("--note", required=True)
-    give_back = command("return", work.give_back, "id")
+    command("claim", "take a task that is ready for your role", work.claim, "id")
+    command("unclaim", "give a task back unfinished", work.unclaim, "id").add_argument(
+        "--note", required=True
+    )
+    give_back = command("return", "send a task back with findings", work.give_back, "id")
     give_back.add_argument("--to", choices=("dev", "tdd", "architect", "user"))
     _findings(give_back)
 
-    command("submit", work.submit, "id").add_argument("--note")
-    give_pass = command("pass", work.give_pass, "id")
+    command("submit", "hand in work; runs the checks", work.submit, "id").add_argument("--note")
+    give_pass = command("pass", "accept a task or a test", work.give_pass, "id")
     give_pass.add_argument("--note")
     give_pass.add_argument("--minor", action="append", default=[], metavar="FINDING")
     give_pass.set_defaults(blocking=[], repeat=[])
-    hold = command("hold", work.hold, "id")
+    hold = command("hold", "wait for a condition that can be checked", work.hold, "id")
     for name in ("--reason", "--until", "--why"):
         hold.add_argument(name, required=True)
-    command("resume", holds.resume, "id")
+    command("resume", "go on after a hold", holds.resume, "id")
 
-    steps = commands.add_parser("sprint").add_subparsers(required=True)
+    steps = commands.add_parser("sprint", help="plan, extend or close a sprint").add_subparsers(
+        required=True
+    )
     plan = steps.add_parser("plan")
     plan.set_defaults(action=sprint.plan)
     plan.add_argument("goal")
@@ -100,14 +129,16 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     close.set_defaults(action=sprint.close)
     close.add_argument("--unfinished")
 
-    uses = commands.add_parser("env").add_subparsers(required=True)
+    uses = commands.add_parser("env", help="take and free test environments").add_subparsers(
+        required=True
+    )
     uses.add_parser("list").set_defaults(action=release.listing)
     for name, action in (("take", release.take), ("free", release.free)):
         use = uses.add_parser(name)
         use.set_defaults(action=action)
         use.add_argument("name")
     uses.choices["take"].add_argument("--for", dest="purpose", required=True, metavar="ID")
-    publish = command("publish", release.publish, "version")
+    publish = command("publish", "release `develop` to `main`", release.publish, "version")
     publish.add_argument("--approved", action="store_true", help="the user has said yes")
     return parser
 
@@ -115,7 +146,8 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
 def main(argv):
     args = _parser().parse_args(argv)
     try:
-        if args.role is None and args.command != "init":
+        os.chdir(repo.root())  # the caller may stand in a worktree that this command removes
+        if args.role is None and args.command not in ("init", *READING):
             raise Refused("say who you are: --as ROLE")  # noqa: TRY301
         role = args.role or "main"
         if role not in COMMANDS[args.command]:

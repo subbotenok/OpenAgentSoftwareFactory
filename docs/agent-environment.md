@@ -1,11 +1,11 @@
-# agentkit: the agent environment
+# OpenAgenticSoftwareFactory: the design
 
-Status: **third draft**, 2026-12-27, with the owner's decisions of that day. The `task`
-command is built. The roles, hooks and project setup are not. Section 17 lists what is decided and what is still open.
+Status: **fourth draft**, 2026-12-28. The `task` command, the roles, the skills, the hook and the project setup
+exist. Section 17 lists what is decided, and section 18 what has been tried and what has not.
 
 ## 1. Purpose
 
-agentkit is a reusable environment in which AI agents build a software project from its first idea to
+The factory is a reusable environment in which AI agents build a software project from its first idea to
 tested, released software. You and the Main Agent decide what to build. The other agents specify, test,
 implement, review and verify it, one small task at a time.
 
@@ -24,7 +24,7 @@ Six principles shape everything below:
 5. **The process is measured and improved.** Each sprint ends with an evaluation, and changes to the
    agents are adopted only when a comparison shows that they help.
 6. **The simplest solution wins.** Among the solutions that meet the goals and respect the
-   architecture, the simplest is chosen. Less code is better than more code. This applies to agentkit
+   architecture, the simplest is chosen. Less code is better than more code. This applies to the factory
    itself too.
 
 ## 2. The parts
@@ -66,12 +66,29 @@ Six principles shape everything below:
 |---|---|---|
 | Beads, version 1.4.2 | existing, pinned version | Tasks, dependencies and history. It runs without a server: in our test it kept eight simultaneous agents apart |
 | Claude Code subagents | existing | One file per role, with its own model, tools and fresh context |
-| Superpowers skills | existing, adapted (MIT) | Working methods for TDD, code review and worktrees |
 | Anthropic's Skill Creator | existing | Writing skills and comparing their versions (section 14) |
 | `task` command | **we write it** | Our statuses and rules. I found no transition rules in the Beads documentation |
-| Role instructions and hooks | **we write them** | The process itself, and the hard limits |
+| Role instructions, skills and one hook | **we write them** | The process itself, and the hard limits |
 
 Agents never call Beads directly. If Beads is replaced one day, only `task` changes.
+
+Beads can run with a database server, Dolt. We don't use one: without it there is less to install and
+nothing to keep running, and eight simultaneous claims were just as safe.
+
+### Anthropic's tools
+
+| Tool | Decision | Why |
+|---|---|---|
+| Plugins, subagents, skills, hooks | used | they carry the roles, the methods and the limits |
+| `skill-creator` | used, installed separately | writes and compares skills (section 14) |
+| `claude plugin validate`, `claude plugin eval` | used | check the plugin; repeat the test cases in `evals/` |
+| `webapp-testing`, `frontend-design` | for projects with a web interface | QA drives a browser; design of screens |
+| `/security-review`, language servers, sandboxing | the project decides | useful, but not in every project |
+| Agent teams | not used | experimental, and a second way to hand over work beside the tracker |
+| Dynamic workflows | not used | a second orchestrator beside `task next` |
+| `code-review` plugin | not used | several reviewers, where we decided on one |
+| `hookify`, `claude-code-setup` | not used | one hook written by hand is enough, and `setup` knows this process |
+| `claude-security` | not used | proprietary, so it can't be part of a free plugin |
 
 ## 3. Epics, tasks, groups and sprints
 
@@ -366,13 +383,13 @@ removed and rewritten. If that needs files outside the scope, the task goes to t
 - **Optimisation.** Waste inside the change is a finding. An opportunity elsewhere becomes a proposal
   for a new task and does not hold this one back.
 - **Checks 4 to 7 are commands named by the project.** For Python they might be ruff, ty and pytest.
-  Another language needs no change in agentkit.
+  Another language needs no change in the factory.
 - **Coding standards live in the project**, not in the reviewer's instructions. A rule added there
   applies to the Developer and the Reviewer from the next task on.
 
 ### Rules for all code
 
-These rules come with agentkit and apply in every project. The project's own standards add the details
+These rules come with the factory and apply in every project. The project's own standards add the details
 for its languages. Breaking one of them is a blocking finding.
 
 **1. Simple first.** Simplicity comes before extensibility and adaptability. A simple solution can be
@@ -729,7 +746,7 @@ couldn't tell what caused a better or worse result.
 
 ## 15. Setting up a project
 
-agentkit knows the process. The project supplies everything specific. The setup is a conversation: the
+The factory knows the process. The project supplies everything specific. The setup is a conversation: the
 Main Agent looks at what exists, asks about the rest and writes the settings for you to check.
 
 | The project defines | Example | If left out |
@@ -762,39 +779,44 @@ parts at the start of every sprint.
 | `task pass`, `task return` | Reviewer, QA | Finish a review or a QA run. A passed group joins `develop` |
 | `task hold`, `task resume` | working roles, Main Agent | Section 5 |
 | `task sprint` | Main Agent | Plan, close and evaluate a sprint |
-| `task board`, `task stats` | Main Agent | Watch the work, and the figures for the evaluation |
+| `task board`, `task stats` | everyone | Watch the work, and the figures for the evaluation |
 | `task env` | QA, Developer, DevOps | Reserve or free a test environment |
 | `task publish` | Main Agent, after your approval | Bring `develop` into `main` and tag the release |
 
-Each call names its role, as in `task --as reviewer pass ID`. Tokens are not in `task stats` yet: only the
-session that starts the agents sees them, so this comes with the roles.
+| `task spent` | Main Agent | Note the tokens an agent used, which only the session that started it sees |
+| `task about` | everyone | The licence and origin of the program |
 
-**Hard limits, enforced by hooks:**
+Each call names its role, as in `task --as reviewer pass ID`. Commands that only read work without it.
 
-- no push without your approval;
-- `develop` and `main` change only through `task`, and `main` only with your approval;
-- no direct call to Beads;
-- no change to locked tests by the Developer;
-- Architect and Reviewer have no tools for editing files, and QA may edit only scenarios;
-- `task` accepts a command only from a role that may use it.
+**Hard limits:**
+
+| Limit | Enforced by |
+|---|---|
+| No push by an agent, and none by the Main Agent without your approval | hook |
+| No direct call to Beads | hook |
+| An agent uses only its own role in `task` | hook |
+| Agents don't switch to `develop` or `main`, and change files only in a worktree | hook |
+| Architect and Reviewer have no tools for editing files | their definition |
+| A command is accepted only from a role that may use it | `task` |
+| The Developer doesn't change locked tests or leave the scope; QA changes only scenarios | `task submit` |
+| `main` changes only at a release you approved, with the README naming the factory | `task publish` |
 
 These limits stop mistakes and shortcuts. They are not a security barrier: an agent with a shell could
-get around them on purpose. `task submit` therefore checks scope and locked tests again, whatever the
-hooks saw.
+get around them on purpose.
 
-**Files.** agentkit is a versioned Claude Code plugin. A project gets only its own settings:
+**Files.** The factory is a versioned Claude Code plugin. A project gets only its own settings:
 
 ```
-   agentkit/                          a project using it/
-   +-- .claude-plugin/  version       +-- agentkit.toml     settings (section 15)
+   factory/                           a project using it/
+   +-- .claude-plugin/  version       +-- factory.toml     settings (section 15)
    +-- agents/          one per role  +-- docs/standards.md the project's own rules
-   +-- skills/          methods       +-- docs/review-notes.md
-   +-- hooks/           hard limits   +-- docs/sprints/     evaluations
-   +-- task/            the command   +-- qa/scenarios/
-   +-- templates/       new project   +-- .beads/           the task store
-   +-- tests/           task, hooks   +-- the project's own code
-   +-- evals/           comparisons (section 14)
-   +-- docs/            this document, setup guide
+   +-- skills/          methods       +-- docs/testing.md   how to deploy for tests
+   +-- hooks/           hard limits   +-- docs/review-notes.md
+   +-- task/, bin/      the command   +-- docs/sprints/     evaluations
+   +-- templates/       new project   +-- qa/scenarios/
+   +-- tests/           task, hook    +-- .beads/           the task store
+   +-- evals/           test cases    +-- the project's own code
+   +-- docs/            this document
 ```
 
 ## 17. Decisions
@@ -813,26 +835,28 @@ hooks saw.
 | Simplicity | Comes before extensibility. Patches layered on faulty code are returned |
 | Code | Uniform, easy to find with `grep`, and it names the requirement it implements |
 | QA work | One queue for everything, whoever it comes from. No QA architect (section 10) |
-| Licence | GPL-3.0-or-later, and 0BSD for the templates |
+| Name | OpenAgenticSoftwareFactory |
+| Licence | Free, also for commercial use. Changed versions stay open. Products name the factory. Paid copies name the free version |
 | Sprints | You confirm each goal. Development waits until you have tried the increment, planning goes on |
 | Changes to the agents | You adopt them, from a short summary of the comparison |
 | Publication | On GitHub, under a GPL-like licence, independent of any technology |
 
-**Still open:**
+**Name.** Replacing "Free" with "Open" in the earlier proposal would have given "OpenAISoftwareFactory", which
+reads as a product of OpenAI. "OpenAgenticSoftwareFactory" keeps the words people search for. On 2026-12-27
+GitHub, PyPI and npm had nothing of this name. Trademark registers and domains were not checked.
 
-| # | Question | Proposal |
-|---|---|---|
-| 1 | Name | It starts with "Free" and uses words people search for |
+**Licence: AGPL-3.0-or-later, with a notice under its section 7(b).** This is how it meets each wish:
 
-**Licence.** Most of the comparable projects I looked at use permissive licences: Beads, Superpowers,
-BMAD, Gas Town and Gas City use MIT, and agtx uses Apache-2.0. Only kandev uses a GPL-type licence, the
-AGPL. Both kinds are therefore in use, and GPL fits your aim that improvements stay open. Three points
-follow:
+| Wish | How |
+|---|---|
+| Free, also for commercial use | the AGPL allows every use |
+| Changed versions stay open | the AGPL requires the source, also from those who only offer the program over a network |
+| Paid copies name the free version | the notice in `NOTICE` must be kept, and it names this project and says that it is free |
+| Products name the factory | **not possible as a condition.** The AGPL doesn't extend to a program's output. We ask for it, `setup` writes the line, and `task publish` refuses a release without it |
 
-- MIT-licensed skills may be included if their notices are kept.
-- Using agentkit does not put a project's own code under the GPL.
-- Files that are copied **into** a project, the templates, need a separate permissive licence, such as
-  0BSD. Otherwise the GPL question would come up in every project that uses them.
+Someone could remove that check from their own copy, and the licence would allow it. A licence that made the
+line a condition would no longer count as a free one. The files in `templates/` are under the MIT License, since they become part of other projects. The
+dependencies are listed in `THIRD_PARTY.md`; none of them conflicts.
 
 This is my reading, not legal advice.
 
@@ -847,17 +871,37 @@ This is my reading, not legal advice.
 Sprint 0 is small: about four tasks, including one with TDD, one for DevOps, a forced return, a hold
 and planted defects. It checks the machinery, which can't be done honestly in a project we care about.
 FreeBallroomComp is then the in-depth test of the environment, and valuable in its own right. What it
-teaches us about the process goes into agentkit. Its private reference material never does. Its
-requirements have no numbers yet, so they get them before its first epic.
+teaches us about the process goes into the factory. Its private reference material never does.
 
-Tested so far: the conditional status change in Beads prevents two simultaneous claims. Eight agents
-claimed one task three times over, and exactly one of them won each time.
+**Tried on 2026-12-28.** One small task in a throwaway project went through the whole process, each step by a
+fresh agent with the instructions of its role: Architect, TDD, QA scenarios, Developer, Reviewer, QA test. It
+reached `develop` without a return and without help. The six runs used about 250,000 tokens. The agents
+reported what hindered them, and that led to a dozen corrections. One was a real defect that the automatic
+tests had missed: `task submit` failed after removing the folder it was started from.
 
-These assumptions are not yet tested:
+**The reviewer compared with no instructions.** Two runs each of Opus, on a change with planted faults:
 
-1. A hook can reliably tell which role is calling, and in which worktree.
-2. Subagents work well in a worktree that outlives them.
-3. One Opus Reviewer finds the planted defects. We also count what QA finds after it.
-4. Five agents run without getting in each other's way.
-5. The Main Agent can see how much of the subscription limit is left. If not, it goes by the tokens
-   each agent reports.
+| | With our instructions | Asked only to review |
+|---|---|---|
+| Faults in behaviour found | all 4, in both runs | all 4, in both runs |
+| Needless code, duplicated helper | found, **blocking** | found, minor |
+| Tests that prove too little | found, **blocking** | found, minor |
+| Tokens for each run | about 39,700 | about 36,100 |
+
+So the instructions don't make Opus find more in a change this small. They make it hold back what we decided
+not to accept. Two runs are too few for more than that. The case is kept in `evals/`.
+
+Also proven: Beads prevents two simultaneous claims. Eight agents claimed one task three times over, and
+exactly one won each time.
+
+**Not yet tried:**
+
+1. The plugin loaded into Claude Code. In the trial, general agents read the instructions from the files. So it is
+   open whether `task` is on the PATH of the subagents, whether the hook sees the right role, and whether
+   preloaded skills arrive. The hook has only been tested with input built after the documentation.
+2. The `lead`, `setup` and `improve` skills, and the DevOps role.
+3. A return, a hold, a split, a regression and a release with real agents. The automatic tests cover them.
+4. Several agents at once on one project, up to the five we want to start with.
+5. How the Main Agent sees what is left of the subscription limit. Otherwise it goes by `task spent`.
+
+Sprint 0 has to answer these.

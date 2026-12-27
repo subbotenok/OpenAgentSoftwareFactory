@@ -1,0 +1,21 @@
+# Settings for OpenAgenticSoftwareFactory.
+# Template: MIT License, (c) 2026 the OpenAgenticSoftwareFactory contributors.
+
+[commands]      # run in this order on every submission; leave out what the project doesn't have
+format = ""
+lint = ""
+types = ""
+build = ""
+test = ""
+
+[paths]
+tests = ["tests"]
+requirements = "docs/requirements.md"
+scenarios = "qa/scenarios"
+
+[environments]  # test environments, one user at a time; docs/testing.md says how to deploy to them
+names = []
+
+[limits]
+agents = 5
+check_seconds = 600

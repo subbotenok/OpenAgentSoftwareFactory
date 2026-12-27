@@ -3,12 +3,17 @@
 from task import qa, repo, settings
 from task.rules import Refused
 
+CREDIT = "Built with OpenAgenticSoftwareFactory"
+
 
 def publish(items, args):
     if not args.approved:
         raise Refused("only the user approves a release; ask, then add --approved")
     if repo.run("rev-parse", "--verify", "--quiet", f"refs/tags/{args.version}").returncode == 0:
         raise Refused(f"{args.version} already exists")
+    # Copyright can't demand credit for what a tool helps to make, so the tool itself asks (NOTICE).
+    if CREDIT not in repo.run("show", "develop:README.md").stdout:
+        raise Refused(f"the project's README.md must say: {CREDIT}")
     qa.check_release(items)
     if not repo.fast_forward("main", repo.head("develop")):
         raise Refused("main has work that develop lacks; bring it into develop first")

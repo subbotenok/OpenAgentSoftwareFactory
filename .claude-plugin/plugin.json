@@ -1,0 +1,8 @@
+{
+  "name": "factory",
+  "displayName": "OpenAgenticSoftwareFactory",
+  "version": "0.1.0",
+  "description": "An open agentic software factory: a main agent plans with you, and an architect, TDD developer, developer, DevOps, reviewer and QA build, review and test the software one small task at a time.",
+  "license": "AGPL-3.0-or-later",
+  "keywords": ["software-factory", "agentic-sdlc", "coding-agents", "multi-agent", "tdd", "code-review", "qa"]
+}
