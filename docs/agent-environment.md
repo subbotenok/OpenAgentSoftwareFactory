@@ -1,6 +1,6 @@
 # agentkit: the agent environment
 
-Status: **second draft**, 2026-12-27, with the owner's decisions of that day. Nothing described here
+Status: **third draft**, 2026-12-27, with the owner's decisions of that day. Nothing described here
 is built yet. Section 17 lists what is decided and what is still open.
 
 ## 1. Purpose
@@ -12,7 +12,7 @@ implement, review and verify it, one small task at a time.
 It is not tied to a language, a technology or a kind of task. A project tells the environment what it
 needs in its own settings (section 15).
 
-Five principles shape everything below:
+Six principles shape everything below:
 
 1. **The tracker is the memory.** Agents start with a fresh context and learn everything they need
    from the task. Nothing important lives only in a conversation.
@@ -23,6 +23,9 @@ Five principles shape everything below:
    proposal for a new task.
 5. **The process is measured and improved.** Each sprint ends with an evaluation, and changes to the
    agents are adopted only when a comparison shows that they help.
+6. **The simplest solution wins.** Among the solutions that meet the goals and respect the
+   architecture, the simplest is chosen. Less code is better than more code. This applies to agentkit
+   itself too.
 
 ## 2. The parts
 
@@ -101,7 +104,7 @@ Agents never call Beads directly. If Beads is replaced one day, only `task` chan
 
 | Field | Written by |
 |---|---|
-| Goal, and the epic it serves | Main Agent and user |
+| Goal, the epic it serves and the numbers of the requirements it implements | Main Agent and user |
 | Acceptance criteria, numbered AC-1, AC-2, … | drafted by the Main Agent, made testable by the Architect |
 | Scope: files or modules the task may touch | Architect |
 | Out of scope: what must not be attempted | Architect |
@@ -216,6 +219,7 @@ The place a task returns to depends on what is wrong, not on who found it:
 | Code does not meet a criterion or a standard | Ready for Dev or Ready for DevOps | Reviewer, QA |
 | Conflict or failing tests after joining the group branch | Ready for Dev or Ready for DevOps | `task` |
 | A test is wrong, or a criterion has no real test | Ready for TDD | Developer, Reviewer, QA |
+| The proper fix lies outside the task's scope | TODO, for the Architect to widen the scope or add a task | Developer, Reviewer |
 | The task contradicts itself or the architecture | TODO, for the Architect | anyone |
 | Only the user can decide | User Refinement Needed | anyone |
 
@@ -294,11 +298,11 @@ come to you.
 
 ### TDD Developer: tests that say what they prove
 
-Each test names the task and criterion it checks. In Python, for example:
+Each test names the requirement, the task and the criterion it checks. In Python, for example:
 
 ```python
 def test_second_writer_is_refused():
-    # Verifies: log-a3f8.2 AC-3 (only one writer may append at a time)
+    # Verifies: LOG-3 (log-a3f8.2 AC-3), only one writer may append at a time
     ...
 ```
 
@@ -311,6 +315,10 @@ that fails on a broken import proves nothing. From then on, the test files are l
 The instructions include the review criteria, so nothing in the review comes as a surprise. The
 Developer may add tests of their own, in new files. If a locked test or an interface it uses looks
 wrong, the Developer returns the task to TDD with a reason rather than working around it.
+
+**A fix is not a patch on top.** When a task comes back, the Developer first asks: "Knowing this, how
+would I have written it from the start?" If the answer differs from what is there, the old code is
+removed and rewritten. If that needs files outside the scope, the task goes to the Architect.
 
 ## 9. Static analysis and the one reviewer
 
@@ -329,6 +337,7 @@ wrong, the Developer returns the task to TDD with a reason rather than working a
    |  6. build                                                    |
    |  7. all tests                                                |
    |  8. no secrets in the change                                 |
+   |  9. the task's requirement numbers appear in code and tests  |
    +-----------+--------------------------------------+-----------+
                | all passed                           | any failed
                v                                      v
@@ -343,8 +352,8 @@ wrong, the Developer returns the task to TDD with a reason rather than working a
    |  B. security                         |
    |  C. correctness, and effects on the  |
    |     existing code                    |
-   |  D. design: KISS, YAGNI, SOLID, OOP, |
-   |     clean and open to change         |
+   |  D. design: simple, consistent, easy |
+   |     to find; KISS, YAGNI, SOLID, OOP |
    |  E. efficiency                       |
    |  F. tests: would each one fail if    |
    |     the behaviour broke?             |
@@ -354,15 +363,63 @@ wrong, the Developer returns the task to TDD with a reason rather than working a
      passed | passed with remarks | returned
 ```
 
-- **Simplicity against extensibility.** These principles can pull apart. The rule: code must not stand
-  in the way of tasks already planned in the epics, but nothing is built for needs nobody has written
-  down. OOP and SOLID apply where the project's language and standards use them.
 - **Optimisation.** Waste inside the change is a finding. An opportunity elsewhere becomes a proposal
   for a new task and does not hold this one back.
 - **Checks 4 to 7 are commands named by the project.** For Python they might be ruff, ty and pytest.
   Another language needs no change in agentkit.
 - **Coding standards live in the project**, not in the reviewer's instructions. A rule added there
   applies to the Developer and the Reviewer from the next task on.
+
+### Rules for all code
+
+These rules come with agentkit and apply in every project. The project's own standards add the details
+for its languages. Breaking one of them is a blocking finding.
+
+**1. Simple first.** Simplicity comes before extensibility and adaptability. A simple solution can be
+changed when a later task needs it, while a complex one costs something in every task. SOLID and OOP
+are used where they make the code simpler, not for their own sake. Extension points exist only where
+the requirements or the architecture ask for them.
+
+**2. Rework, don't layer.** The Reviewer reads the finished code as a whole, not only the last fix, and
+asks whether someone writing it today would write it this way. Special cases, flags and wrappers added
+around a faulty core are returned, even if every test passes. At each new submission `task` shows the
+Reviewer how many lines all rounds together have added and removed. That is a hint, not a limit: a
+limit would only invite unreadable, compressed code.
+
+**3. One way to do each thing.** The same problem is solved in the same way everywhere. Before adding a
+helper or a pattern, the Developer searches for an existing one. If a better way is found, it replaces
+the old one everywhere, in a task of its own, so that two ways do not live side by side.
+
+**4. Everything can be found with `grep`.**
+
+- One concept has one name, the same in the requirements, tasks, code and tests. The project keeps a
+  short glossary.
+- Names are specific. `append_event` can be found, `do` or `handle` can't.
+- Names, message texts and settings keys are written out in full, not assembled from pieces while the
+  program runs.
+- Files are placed by one rule, so the name of a thing tells where it is.
+
+**5. Code says which requirement it implements.** Each requirement has a permanent number in the
+project's requirements document. The class, function or module that implements it carries a short
+comment:
+
+```python
+# Implements: LOG-3, only one writer may append at a time
+class WriterLock:
+    ...
+```
+
+`grep -r LOG-3` then shows the requirement, its code, its tests and its QA scenarios. When a requirement
+changes or is dropped, the same search shows what to change or delete.
+
+- The comment sits where the requirement is implemented, not on every small helper below it.
+- It uses the requirement's number, not the task's, because the code outlives the task. The task's
+  number goes into the commit message.
+- Purely technical code names the section of the architecture it follows.
+- Other comments explain **why**, where the code can't. A comment that repeats the code is a finding.
+
+A script can check that the numbers exist and are used. Whether a comment is true, and whether code is
+simple, is for the Reviewer to judge.
 
 ### Should the Reviewer remember earlier reviews?
 
@@ -378,41 +435,76 @@ at every step, and habit: a reviewer may stop questioning what it accepted befor
 We start with A, because the notes survive a lost session and B needs them at each new sprint anyway.
 The comparison is the first experiment of section 14.
 
-## 10. QA: its own cycle
+## 10. QA: one queue
 
-QA does not only wait at the end of the line. It has its own tasks in the tracker, which run beside
-development:
+QA does not only wait at the end of the line. It also writes and maintains scenarios while development
+is running. All its work, wherever it comes from, goes into **one queue**: the entries with the status
+Ready for QA.
 
 ```
-   epic approved            all tasks of a group          one or more epics complete
-        |                   are Ready for QA              (before a release)
-        v                          |                             |
-  +------------+                   v                             v
-  | SCENARIOS  |            +--------------+              +--------------+
-  | written    |----------->|  GROUP TEST  |------------->|  REGRESSION  |
-  | from the   |  used by   |              |  passed      |              |
-  | criteria   |            | new scenarios|  scenarios   | the whole    |
-  +------------+            | + those near |  join the    | collection   |
-        ^                   |   the change |  collection  |              |
-        |                   +------+-------+              +------+-------+
-        |                          |                             |
-        |                   passed | failed               passed | failed
-        |                          v                             v
-        |                   develop, or the task        release candidate, or
-        |                   at fault is returned        new defect tasks
-        |                          |                             |
-        +--------------------------+-----------------------------+
-              every defect found adds or corrects a scenario
+  Architect has       all tasks of      epics complete,    a requirement       QA finds a gap
+  analysed the        the group         before a           changed, or a       in the
+  whole group         passed review     release            defect was found    scenarios
+       |                   |                 |                  |                  |
+       v                   v                 v                  v                  v
+  +-----------+      +-----------+     +------------+     +-----------+      +-----------+
+  |   write   |      |   test    |     | regression |     |  update   |      |  add or   |
+  | scenarios |      | the group |     |            |     | scenarios |      |  correct  |
+  +-----+-----+      +-----+-----+     +-----+------+     +-----+-----+      +-----+-----+
+        |                  |                 |                  |                  |
+        |   entered by task, automatically   |                  |                  | entered by QA
+        +------------------+--------+--------+------------------+------------------+
+                                    v
+                    +-------------------------------+
+                    |  QA QUEUE       Ready for QA  |
+                    +---------------+---------------+
+                                    | a QA agent claims the first entry
+                                    v
+                    +-------------------------------+
+                    |            In QA              |
+                    +-------+---------------+-------+
+                            | passed        | failed
+                            v               v
+                          Done      task at fault returned, or a new
+                                    defect task; the entry waits for
+                                    the fix and comes back
 ```
 
-| QA task | Starts when | Result |
-|---|---|---|
-| Write scenarios | the epic is approved, while development is running | Scenarios that name the criteria they cover |
-| Test a group | every task of the group is Ready for QA | Group merged into `develop`, or the task at fault returned |
-| Regression | one or more epics are complete | A report for the release |
-| Maintain scenarios | requirements change, or a defect slipped through | Updated scenarios |
+A group is one entry, however many tasks it holds. The order in the queue:
 
-QA tasks have simple statuses: Ready, In Progress, Passed, Failed, On Hold.
+1. testing a group whose scenarios are ready;
+2. writing the scenarios a group is waiting for;
+3. regression for a release;
+4. everything else.
+
+### Who assigns the work?
+
+Nobody has to. `task` creates the entries when the events above happen, and QA agents take them from
+the top. What needs judgement is divided between roles we already have:
+
+| Question | Answered by |
+|---|---|
+| What is tested together, and by which criteria? | Architect, while analysing the tasks |
+| When does an entry appear, and which one is next? | `task` |
+| How is it tested, and what is missing from the scenarios? | QA |
+| QA and the Developer read a criterion differently: who is right? | Architect |
+| Does the queue grow, or does an entry get stuck? | Main Agent, watching the board |
+
+QA adds entries of its own only for scenarios, and each must name the criterion or defect it is for.
+Anything that would change the product or its requirements goes through `task propose` instead, like
+every other idea.
+
+**Nothing falls through the cracks**, because `task` refuses to go on while something is missing:
+
+- a group can't be tested before its scenarios exist, or while a criterion has no scenario;
+- a group can't join `develop` without a passed test for that exact commit;
+- a defect task can't be closed before a scenario covers the defect;
+- an epic can't become Done, and nothing can be released, while a QA entry that belongs to it is open.
+
+So I don't propose a **QA architect** now. It would be one more handoff, and the Architect already
+decides what each criterion means. The sign that we were wrong would be defects that reach you although
+QA passed them, because the scenarios were weak. Even then, an Opus agent for writing scenarios would be
+the simpler first step.
 
 **A run, step by step:**
 
@@ -426,9 +518,9 @@ QA tasks have simple statuses: Ready, In Progress, Passed, Failed, On Hold.
 5. Record what was expected, what happened, and proof such as logs or screenshots.
 6. Release the environment.
 
-Scenarios live in the project and are written from the requirements, not from the code, so they do not
-repeat the code's mistakes. `task` lists criteria that no scenario covers. Scenarios that can be
-automated are. Such scripts are code, so they pass static analysis and the Reviewer like any other.
+Scenarios live in the project, name the requirements they cover, and are written from the requirements,
+not from the code, so they do not repeat the code's mistakes. Scenarios that can be automated are. Such
+scripts are code, so they pass static analysis and the Reviewer like any other.
 
 ## 11. Branches and releases
 
@@ -498,6 +590,7 @@ length in days, no estimates and no daily meetings. It ends when its goal is rea
 | What went well, and what didn't? | tasks finished, moved out and put on hold |
 | Where did work come back, and why? | returns by stage and cause, repeated findings |
 | What slipped through? | defects found by QA after review, and by you after QA |
+| Is the code staying simple and uniform? | lines added and removed, findings under the rules for all code |
 | What did it cost? | tokens for each role and task, moves from Sonnet to Opus |
 | Was the number of agents right? | waiting time, conflicts, how fast the subscription limit was used |
 | What changes in the backlog? | tasks to add, change or remove |
@@ -513,9 +606,9 @@ sprint, is rewritten or is dropped.
         |        |
         |        v
         |    task next        ready work, in this order:
-        |        |              1. QA                        4. TDD
+        |        |              1. QA queue                  4. TDD
         |        |              2. reviews                   5. analysis
-        |        |              3. development               6. QA scenarios
+        |        |              3. development
         |        v
         |    fewer agents than the limit? ---- no ----> wait for one to finish
         |        | yes                                          |
@@ -548,6 +641,21 @@ Each evaluation raises or lowers the number, depending on conflicts, waiting and
 subscription limit is used up. When the limit is near, no new agents are started and the running ones
 finish their step. Nothing is lost if the limit is hit anyway: the state is in the tracker and the
 commits, and work resumes from there.
+
+### Does the Main Agent also orchestrate?
+
+Yes, to begin with. One agent plans with you and runs the loop above. This is the simple solution, and
+the loop is light because `task next` decides the order, not the agent.
+
+We try a **separate orchestrator** as the second experiment (section 14) if an evaluation shows one of
+these signs:
+
+- you wait for an answer because the Main Agent is busy with agents;
+- its context fills up with orchestration, and it loses track of your plans;
+- stuck tasks, holds or free places for agents are noticed late.
+
+The orchestrator would then be a session of its own that runs only this loop, while the Main Agent
+plans and talks with you. Since both would work through the tracker, nothing else has to change.
 
 ### One task from start to finish
 
@@ -604,6 +712,13 @@ couldn't tell what caused a better or worse result.
 - **Budget.** Comparisons use the same subscription as the work, so each has a token limit set in
   advance.
 
+**Experiments already planned:**
+
+| # | Question | Starts with | Compared with | When |
+|---|---|---|---|---|
+| 1 | Reviewer's memory (section 9) | fresh, with notes | one Reviewer for a whole sprint | after the first epic |
+| 2 | Orchestration (section 13) | Main Agent does it | separate orchestrator | only if problems appear |
+
 **Taking a skill from another project.** All of these must hold:
 
 1. It was written for Anthropic models. Skills made for other models have worked poorly for you after
@@ -621,7 +736,8 @@ Main Agent looks at what exists, asks about the rest and writes the settings for
 |---|---|---|
 | Languages and components | Python server, Android client | nothing is assumed |
 | Commands: format, lint, types, build, test | `ruff check`, `./gradlew build` | that check is reported as absent, never as passed |
-| Coding standards and architecture documents | `docs/standards.md` | setup proposes a first version |
+| Requirements, each with a permanent number | `docs/requirements.md` | setup proposes the numbers |
+| Coding standards, glossary and architecture documents | `docs/standards.md` | setup proposes a first version |
 | When TDD applies | logic yes, layout no | the Architect decides for each task |
 | Test environments, and how to deploy to them | `qa-1`, `qa-2`, `demo` | QA tests on this machine |
 | Needed skills | database migrations | the general ones only |
@@ -689,6 +805,10 @@ hooks saw.
 | Approving the Architect's work | Epics always. Single tasks only when Architects can't settle a question |
 | Number of agents | Five in the first sprint, then adjusted from experience |
 | Sprints and improvement | Sections 12 and 14 |
+| Orchestration | By the Main Agent. A separate orchestrator is the second experiment, if problems appear |
+| Simplicity | Comes before extensibility. Patches layered on faulty code are returned |
+| Code | Uniform, easy to find with `grep`, and it names the requirement it implements |
+| QA work | One queue for everything, whoever it comes from |
 | Publication | On GitHub, under a GPL-like licence, independent of any technology |
 
 **Still open:**
@@ -700,6 +820,7 @@ hooks saw.
 | 3 | Do you confirm the goal of each sprint? | Yes, with one short answer |
 | 4 | Does the next sprint wait until you have tried the increment? | Planning and analysis go on, development waits |
 | 5 | Who adopts a change to the agents after a comparison? | You, from a short summary |
+| 6 | Who looks after QA's work? | `task` fills the queue, the Architect answers for its content, and there is no QA architect (section 10) |
 
 **Licence.** Most of the comparable projects I looked at use permissive licences: Beads, Superpowers,
 BMAD, Gas Town and Gas City use MIT, and agtx uses Apache-2.0. Only kandev uses a GPL-type licence, the
@@ -724,7 +845,8 @@ This is my reading, not legal advice.
 Sprint 0 is small: about four tasks, including one with TDD, one for DevOps, a forced return, a hold
 and planted defects. It checks the machinery, which can't be done honestly in a project we care about.
 FreeBallroomComp is then the in-depth test of the environment, and valuable in its own right. What it
-teaches us about the process goes into agentkit. Its private reference material never does.
+teaches us about the process goes into agentkit. Its private reference material never does. Its
+requirements have no numbers yet, so they get them before its first epic.
 
 These assumptions are not yet tested:
 
