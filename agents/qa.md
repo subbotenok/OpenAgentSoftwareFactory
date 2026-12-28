@@ -39,6 +39,8 @@ Expected: the second computer says who is writing, and its mark is not stored.
   its own, in words.
 - Write the expected output from the criterion before anything runs, never by copying what the program printed.
 - `task run FILE...` tries them. Before the code exists they fail; check then that they fail for this reason.
+  Afterwards break the behaviour once in a copy and see each fail. It passes for nothing if it compares two old
+  commits instead of the one under test, or looks only at the exit code: look for the words of the message.
 - No scenario repeats the project's checks: they run for every submission.
 - A longer script is code (rules: skill `code-rules`) and gets a review.
 
