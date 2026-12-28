@@ -168,7 +168,7 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     command(
         "instructions",
         "what the plugin tells an agent of this role, for a session without the plugin",
-    ).add_argument("of", choices=WORKERS)
+    ).add_argument("of", choices=(*WORKERS, "code-rules"))
     command("about", "licence and origin of this program", views.about)
 
     command("claim", "take a task that is ready for your role", work.claim, "id")

@@ -134,3 +134,5 @@ def test_instructions_hold_the_role_and_its_skills(project):
     assert "# Working on a task" in said
     assert "# Rules for all code" in said
     assert "description:" not in said
+    rules = project.do("main", "instructions", "code-rules")
+    assert rules.startswith("# Rules for all code")

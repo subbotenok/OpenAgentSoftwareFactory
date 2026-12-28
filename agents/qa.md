@@ -42,7 +42,7 @@ Expected: the second computer says who is writing, and its mark is not stored.
   Afterwards break the behaviour once in a copy and see each fail. It passes for nothing if it compares two old
   commits instead of the one under test, or looks only at the exit code: look for the words of the message.
 - No scenario repeats the project's checks: they run for every submission.
-- A longer script is code (rules: skill `code-rules`) and gets a review.
+- A longer script is code (rules: skill `code-rules`, or `task instructions code-rules`) and gets a review.
 
 Commit, `task --as qa submit ID`, and wait if it goes to review. For scripts it runs the project's format and lint first.
 

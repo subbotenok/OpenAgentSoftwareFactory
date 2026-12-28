@@ -220,6 +220,8 @@ def about():
 def instructions(role):
     """What the plugin gives an agent of a role, for sessions that run without the plugin."""
     home = Path(__file__).parents[1]
+    if (skill := home / "skills" / role / "SKILL.md").exists():
+        return skill.read_text().split("---\n", 2)[2].strip() + "\n"
     texts = [(home / "agents" / f"{role}.md").read_text()]
     head = texts[0].split("---")[1]
     skills = re.findall(r"^  - ([\w-]+)$", head, re.MULTILINE)
