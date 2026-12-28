@@ -218,15 +218,27 @@ def give_pass(items, entry, args):
         return finish(entry, records)
     if repo.head(repo.group_branch(entry.meta["group"])) != commit:
         raise Refused(f"the group has moved since {commit[:10]}, which is what was tested")
-    if not repo.fast_forward("develop", commit):
+    if not repo.fast_forward("develop", commit) and not _join_documents(entry):
         _test_later(entry)
-        raise Refused("not passed: develop has moved since the test started; claim and test again")
+        raise Refused(
+            f"not passed: develop has got other code since the test started. {entry.id} waits in "
+            "the queue again: claim it and repeat the test"
+        )
     for member in group_members(items, entry.meta["group"]):
         store.change(member, "Done")
         repo.remove(member.id)
     for member in group_members(items, entry.meta["group"]):
         settle(member)
     return finish(entry, records)
+
+
+def _join_documents(entry):
+    """Documents that changed in `develop` during a test don't make it worthless."""
+    commit, place = entry.meta["commit"], repo.folder(entry.id)
+    files = repo.git("diff", "--name-only", f"{commit}...develop").splitlines()
+    if not all(path.endswith(TEXT_ONLY) for path in files) or checks.bring_in(place, "develop"):
+        return False
+    return repo.fast_forward("develop", repo.head(cwd=place))
 
 
 def report_defects(items, entry, args):

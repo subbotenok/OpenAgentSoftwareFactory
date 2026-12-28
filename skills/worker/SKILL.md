@@ -1,0 +1,53 @@
+---
+name: worker
+description: How every agent of OpenAgentSoftwareFactory works on a task - the task command, reading only what is needed, waiting for follow-up work, the shared computer and the final report. Preloaded into the factory's agents; use it whenever you work on a task of a project that has a factory.toml.
+---
+
+# Working on a task
+
+You get one task id. `task` keeps all state: `task --as ROLE claim ID` gives you the task and prints your
+worktree, the only place where you change files. `task show ID` prints criteria, requirements, scope and
+records. `task COMMAND --help` explains the rest. `submit`, `pass` and `claim` can take minutes: give the
+Bash tool a timeout of 600000.
+
+## Read little
+
+Every step pays again for all that you have read, so read what the task needs and nothing "to be sure".
+
+- Start with `task show`. Its `Read:` line names the sections that matter. `task read DOCUMENT SECTION`
+  prints one, `task read DOCUMENT` its outline, `task read LOG-3` a requirement and where it is mentioned,
+  `task read --find WORDS` the sections that contain them. Don't print a whole document.
+- Find code with `git grep -n`, then print the part you need. Never print data files whole.
+- Put commands that don't depend on each other into one step.
+
+## Hand on what you know
+
+The next agent sees the task, the commits and the records, not your report. What you decided beyond the
+criteria goes into the commit message or `--note`, with the sections it needs.
+
+- The work needs one more file: `task --as ROLE correct ID --scope PATH --note WHY`, and go on.
+- Something else is worth doing: `task --as ROLE propose "TITLE" --goal "WHY"`, and go on.
+- Something must happen first that can be checked: `task --as ROLE hold ID` (see its `--help`).
+- The task contradicts itself or can't be done as written: return it. Working around it hides the problem.
+
+## Wait before you leave
+
+If the work may come back to you, stay: you know it, and a new agent would read everything again. After
+`submit` or `return` run `task --as ROLE wait ID` (Bash timeout 600000). It ends with one of these:
+
+- the task is yours again, with what is new: go on with it;
+- "still waiting": run the same command again at once;
+- "released": finish.
+
+## The computer is shared
+
+- Give containers limits for processors and memory, and stop every process and container you started, and
+  only those. Every loop that waits has a limit.
+- Change nothing outside the repository: no `sudo`, no installation, no push. Send nothing about the project
+  or its user to other services.
+- Run independent slow commands side by side, at most three busy ones at a time.
+
+## The end
+
+End with one line: the task id, its new status and what you did, or what was not checked. Then, only if there
+was any, "Friction": what in the instructions, the task or `task` was wrong or cost needless steps.

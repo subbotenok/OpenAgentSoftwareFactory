@@ -5,34 +5,40 @@ description: Improves the factory's own agents and skills by comparing versions,
 
 # Improving agents and skills
 
-Change them only between epics. During a sprint you couldn't tell what made the result better or worse.
+Change them only between epics: during a sprint you couldn't tell what made the result better or worse.
 
-## One change at a time
+## Find what to change
 
-1. Write down the problem with its evidence from the evaluations, and one change that should cure it. Say
-   what you expect to see. Often the best change removes text.
-2. Use Anthropic's **skill-creator** skill to write the change and run the comparison. If it is missing,
-   the user can install it with `/plugin install skill-creator@claude-plugins-official`.
-3. Compare the current version (A) with the changed one (B): the same tasks, the same model, at least three
-   runs each. Finished tasks with a known outcome and changes with planted faults make good material.
-   Keep a few back that you never look at while writing, so that B isn't fitted to its own test.
-4. Have the results graded by an agent that doesn't know which version is which.
-5. Compare faults found and missed, false alarms, returns and tokens. B wins only by more than two runs of A
-   differ from each other. The same quality for fewer tokens is also a win.
-6. Show the user a short summary. They decide. Raise the plugin's version when you adopt it, and note
-   rejected ideas too, so that nobody tries them again.
+`task stats` gives the figures; compare them with the last sprint's.
 
-Agree on a token limit before you start, because comparisons use the same subscription as the work.
+| Figure | Good sign | If not |
+|---|---|---|
+| Units per criterion | falls, or stays while tasks get harder | tasks too small, or agents read too much |
+| Returns per task | below one, also for large tasks | criteria unclear, or tasks too large |
+| Tokens at the start | about 12,000 | an agent has tools or skills it doesn't need |
+| Caches lost | near zero | agents end or pause where they should `task wait` |
+| Defects found after review | falls | what the review, the tests or a tool should have seen |
+
+Ask in this order: can a **script** find or do it (a lint rule, a check in `task submit`, a line in the project's
+report)? Can the **task** carry it? Only then change an **instruction**, best by removing text. In the first
+comparison longer instructions found no more faults than short ones.
+
+## Compare
+
+1. Write down the problem, its evidence, one change, and what you expect to see. Agree on a token limit with the user.
+2. Use Anthropic's **skill-creator** skill for the change and the comparison
+   (`/plugin install skill-creator@claude-plugins-official`).
+3. Compare the current version (A) with the changed one (B): the same finished tasks or planted faults, the same
+   model, at least three runs each. Keep some cases that you don't look at while writing.
+4. Let scripts grade what they can (hidden tests, deliberate breaks), and an agent that doesn't know the versions the
+   rest.
+5. B wins if it is better by more than two runs of A differ, or as good for fewer tokens.
+6. Show the user a short summary; they decide. Raise the plugin's version, and note rejected ideas.
 
 Cases for `claude plugin eval` are in `${CLAUDE_PLUGIN_ROOT}/evals/`.
 
 ## Taking a skill from elsewhere
 
-All of these must hold:
-
-- It was written for Anthropic's models. Skills for other models have worked badly here after porting, so
-  use them for ideas only.
-- Its licence is compatible with the AGPL and allows changes, for example MIT or Apache-2.0. Keep its
-  notice and write its origin into `THIRD_PARTY.md`. Without a licence you may not copy it.
-- You have read all of it, scripts included. A skill can tell an agent to do anything.
-- It beats working without it in a comparison.
+All of these must hold: it was written for Anthropic's models (others serve as ideas only); its licence allows
+changes and fits the AGPL, and its notice and origin go into `THIRD_PARTY.md`; you have read all of it, scripts
+included; it beats working without it in a comparison.

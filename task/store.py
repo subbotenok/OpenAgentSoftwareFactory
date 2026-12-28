@@ -98,12 +98,13 @@ def move(item, epic):
     _checked(_bd("update", item.id, "--quiet", "--parent", epic))
 
 
-def change(item, status=None, **meta):
+def change(item, status=None, title=None, **meta):
     """Write new values, but only if nobody has changed the status in the meantime."""
     done = _bd(
         "update", item.id, "--quiet", "--force", "--metadata", "@/dev/stdin",
         "--if-status", SLUGS.get(item.status, "open"),
         "--status", SLUGS.get(status or item.status, "open"),
+        *(("--title", title) if title else ()),
         text=json.dumps(meta),
     )  # fmt: skip
     if done.returncode == LOST_RACE:

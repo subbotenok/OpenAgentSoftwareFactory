@@ -1,5 +1,6 @@
 #!/bin/sh
 # Prepares this computer: installs Beads and switches off its usage reports. Safe to run again.
+# Also puts `task` and `break-tests` beside it, for sessions without the plugin.
 # The Main Agent runs it; nothing needs root. Implements: design section 15.
 set -eu
 
@@ -48,5 +49,13 @@ if ! DO_NOT_TRACK=1 "$bd" version 2>/dev/null | grep -q "version $version "; the
 fi
 
 DO_NOT_TRACK=1 "$bd" metrics off >/dev/null
+here=$(cd "$(dirname "$0")" && pwd)
+for name in task break-tests; do
+    if [ -e "$target/$name" ] && [ ! -L "$target/$name" ]; then
+        echo "$target/$name is another program and was left as it is" >&2
+    else
+        ln -sf "$here/$name" "$target/$name"
+    fi
+done
 echo "Beads $version is in $target, and its usage reports are off"
 case ":$PATH:" in *":$target:"*) ;; *) echo "add $target to your PATH" ;; esac

@@ -45,7 +45,8 @@ COMMANDS = {
     "init": ("main",),
     "add": ("main", "architect", "qa"),
     "edit": ("main", "architect"),
-    "correct": ("main", "architect"),
+    "correct": ("main", "architect", "tdd", "developer", "devops"),
+    "instructions": ROLES,
     "propose": ROLES,
     "approve": ("main",),
     "answer": ("main",),
@@ -55,7 +56,8 @@ COMMANDS = {
     "holds": ROLES,
     "board": ROLES,
     "stats": ROLES,
-    "spent": ("main",),
+    "read": ROLES,
+    "wait": ("main", "developer", "devops", "reviewer", "qa"),
     "claim": WORKERS,
     "unclaim": ROLES,
     "route": ("architect",),
@@ -69,7 +71,15 @@ COMMANDS = {
     "env": ("qa", "developer", "devops", "main"),
     "publish": ("main",),
 }
-READING = ("show", "next", "holds", "board", "stats")  # anyone may look, without --as
+READING = (
+    "instructions",
+    "read",
+    "show",
+    "next",
+    "holds",
+    "board",
+    "stats",
+)  # anyone may look, without --as
 
 
 def queue_of(item):

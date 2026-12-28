@@ -3,9 +3,23 @@
 import argparse
 import os
 import sys
+from pathlib import Path
 
-from task import holds, planning, release, repo, sprint, store, views, work
-from task.rules import COMMANDS, READING, ROLES, Refused
+from task import (
+    documents,
+    holds,
+    planning,
+    release,
+    repo,
+    sprint,
+    store,
+    views,
+    waiting,
+    work,
+)
+from task.rules import COMMANDS, READING, ROLES, WORKERS, Refused
+
+WITHOUT_TASKS = ("init", "read", "instructions")  # they work without the tracker
 
 
 def init(_items, args):
@@ -24,7 +38,13 @@ def _fields(command):
     )
     command.add_argument("--scope", action="append", metavar="PATH", help="file or folder")
     command.add_argument("--out", action="append", help="what must not be attempted")
-    command.add_argument("--link", dest="links", action="append", help="architecture section")
+    command.add_argument(
+        "--link",
+        dest="links",
+        action="append",
+        metavar="DOCUMENT SECTION",
+        help="what to read, in the words of `task read`, such as 'architecture 6.1'",
+    )
     command.add_argument("--group")
     command.add_argument("--complex", action="store_true")
     command.add_argument("--depends", action="append", default=[], metavar="ID")
@@ -58,14 +78,14 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     add.add_argument("--defect-of")
     add.add_argument("--about", help="QA: the criterion or defect a scenario is for")
     _fields(add)
-    _fields(
-        command(
-            "edit",
-            "change a task; an option replaces what was there, --depends adds",
-            planning.edit,
-            "id",
-        )
+    edit = command(
+        "edit",
+        "change a task; an option replaces what was there, --depends adds",
+        planning.edit,
+        "id",
     )
+    edit.add_argument("--title")
+    _fields(edit)
     correct = command(
         "correct",
         "tell the next agents what changed after a task was routed",
@@ -79,6 +99,9 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     )
     correct.add_argument(
         "--ac", action="append", default=[], nargs=2, metavar=("AC-N", "TEXT"), help="replace AC-N"
+    )
+    correct.add_argument(
+        "--back-to", choices=("tdd",), help="the tests are wrong now and have to change first"
     )
     propose = command(
         "propose", "note something outside your task as a Draft", planning.propose, "title"
@@ -104,14 +127,34 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     route.add_argument("--note")
     command("split", "finish the analysis; the subtasks take over", planning.split, "id")
 
-    command("show", "one task with everything known about it", views.show, "id")
+    command("show", "one task with what its next worker needs", views.show, "id").add_argument(
+        "--all", action="store_true", help="with every record in full"
+    )
+    read = command(
+        "read",
+        "documents by section: `read`, `read DOCUMENT`, `read DOCUMENT SECTION...`, "
+        "`read LOG-3`, `read --find WORDS [DOCUMENT...]`",
+        documents.read,
+    )
+    read.add_argument("what", nargs="*")
+    read.add_argument("--find", metavar="WORDS", help="which sections contain it (a pattern)")
+    read.add_argument("--all", action="store_true", help="a long section with all its parts")
+    command(
+        "wait",
+        "keep your context until your task comes back or is finished; "
+        "main: until an agent can be started",
+        waiting.wait,
+    ).add_argument("id", nargs="?")
     command("next", "what can be taken now, for all roles, the most urgent first", work.ready)
     command("holds", "tasks on hold, and what they wait for", holds.listing)
     command("board", "all open tasks by status", views.board)
     command("stats", "figures for the evaluation of the sprint", views.stats)
+    command(
+        "instructions",
+        "what the plugin tells an agent of this role, for a session without the plugin",
+        views.instructions,
+    ).add_argument("of", choices=WORKERS)
     command("about", "licence and origin of this program", views.about)
-    spent = command("spent", "note the tokens an agent used", views.spent, "id", "worker", "model")
-    spent.add_argument("tokens", type=int)
 
     command("claim", "take a task that is ready for your role", work.claim, "id")
     command("unclaim", "give a task back unfinished", work.unclaim, "id").add_argument(
@@ -168,13 +211,14 @@ def main(argv):
         print(views.about())
         return 0
     try:
+        args.folder = Path.cwd()
         os.chdir(repo.root())  # the caller may stand in a worktree that this command removes
         if args.role is None and args.command not in ("init", *READING):
             raise Refused("say who you are: --as ROLE")  # noqa: TRY301
         role = args.role or "main"
         if role not in COMMANDS[args.command]:
             raise Refused(f"{role} may not use `task {args.command}`")  # noqa: TRY301
-        print(args.action({} if args.command == "init" else store.load(), args))
+        print(args.action({} if args.command in WITHOUT_TASKS else store.load(), args))
     except Refused as refusal:
         print(refusal, file=sys.stderr)
         return 1

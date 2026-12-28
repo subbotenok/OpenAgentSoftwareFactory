@@ -1,6 +1,6 @@
 """Taking a task and handing it on. Implements: design sections 4 to 7."""
 
-from task import checks, holds, qa, repo, settings, sprint, store
+from task import checks, holds, qa, repo, settings, sprint, store, waiting
 from task.planning import find
 from task.rules import CLOSED, DEVELOPMENT, QUEUES, Refused, queue_of
 
@@ -104,19 +104,29 @@ def submit(items, args):
         store.change(item, records=store.record(item, args.role, "checks failed", note=reason))
         raise
     commit = repo.head(cwd=folder)
+    facts = checks.facts(item, folder, base, results)
     records = store.record(
         item, args.role, "submitted", commit=commit, note=args.note,
         checks=results, lines=checks.lines(folder, base),
     )  # fmt: skip
-    store.change(item, "Ready for Review", submitted=commit, records=records)
-    return f"{item.id} is ready for review"
+    store.change(item, "Ready for Review", submitted=commit, facts=facts, records=records)
+    return f"{item.id} is ready for review; now: task --as {args.role} wait {item.id}"
 
 
 def _submit_tests(item, args, folder, base):
     if not args.note:
         raise Refused("explain why each new test fails: --note")
+    again = item.meta.get("locked")
     locked = checks.tdd(item, folder, base, settings.load())
     records = store.record(item, args.role, "tests ready", commit=locked["commit"], note=args.note)
+    # Corrected tests that pass leave the developer nothing to do.
+    if again and item.meta.get("submitted") and (results := checks.passing(folder)):
+        facts = checks.facts(item, folder, base, results)
+        store.change(
+            item, "Ready for Review",
+            locked=locked, submitted=locked["commit"], facts=facts, records=records,
+        )  # fmt: skip
+        return f"{item.id} is ready for review; the code passes the corrected tests"
     store.change(item, item.meta["lane"], locked=locked, records=records)
     return f"{item.id} is {item.meta['lane']}"
 
@@ -131,7 +141,8 @@ def give_pass(items, args):
     if repo.head(cwd=folder) != item.meta["submitted"]:
         raise Refused(f"{item.id} has moved since it was submitted; the review doesn't count")
     if problem := checks.join(folder, target):
-        return _send_back(item, args.role, "dev", [{"kind": "blocking", "text": problem}])
+        said = _send_back(item, args.role, "dev", [{"kind": "blocking", "text": problem}])
+        return f"{said}: {problem}"
     records = store.record(
         item, args.role, "passed with remarks" if args.minor else "passed",
         commit=item.meta["submitted"], note=args.note, findings=_findings(args),
@@ -157,7 +168,9 @@ def give_back(items, args):
     if item.status == "In QA" and qa.kind(item):
         if qa.kind(item) == "regression":
             return qa.report_defects(items, item, args)
-        raise Refused("return the task at fault, or give the entry back with `task unclaim`")
+        raise Refused("return the task at fault, or give the entry back: unclaim ID --note WHY")
+    if qa.kind(item):  # scenarios in review have only one author
+        args.to = "dev"
     if args.to not in RETURNS[item.status]:
         raise Refused(f"from {item.status} a task can go to: {', '.join(RETURNS[item.status])}")
     if args.to == "user":
@@ -177,7 +190,7 @@ def _send_back(item, role, to, findings):
         store.change(
             item, "Ready for QA", records=store.record(item, role, "returned", findings=findings)
         )
-        return f"{item.id} is Ready for QA: {findings[0]['text']}"
+        return f"{item.id} is Ready for QA, with {len(findings)} findings"
     returns, level = item.meta.get("returns", 0) + 1, item.meta.get("level", 0)
     repeated = any(finding["kind"] == "repeat" for finding in findings)
     if repeated or (level == 0 and returns >= 2):  # noqa: PLR2004
@@ -188,7 +201,7 @@ def _send_back(item, role, to, findings):
         status = "TODO" if level < 4 else "User Refinement Needed"  # noqa: PLR2004
     records = store.record(item, role, "returned", findings=findings)
     store.change(item, status, records=records, returns=returns, level=level)
-    return f"{item.id} is {status}: {findings[0]['text']}"
+    return f"{item.id} is {status}, with {len(findings)} findings"
 
 
 def _ask_user(item, args):
@@ -209,8 +222,18 @@ def hold(items, args):
 
 def ready(items, _args):
     """What can be taken now, finished work first (design section 13)."""
+    return "\n".join(map(row, startable(items))) or "nothing is ready"
+
+
+def startable(items):
+    """What needs a new agent: nobody who already knows the task waits for it."""
     order = list(QUEUES)
-    waiting = [i for i in items.values() if i.status in order and not obstacles(items, i)]
-    waiting.sort(key=lambda item: (order.index(item.status), qa.rank(item)))
-    rows = [f"{i.id}  {QUEUES[i.status][0]}  {model_for(i)}  {i.title}" for i in waiting]
-    return "\n".join(rows) or "nothing is ready"
+    waiting_items = [
+        i for i in items.values()
+        if i.status in order and not waiting.kept(i) and not obstacles(items, i)
+    ]  # fmt: skip
+    return sorted(waiting_items, key=lambda item: (order.index(item.status), qa.rank(item)))
+
+
+def row(item):
+    return f"{item.id}  {QUEUES[item.status][0]}  {model_for(item)}  {item.title}"

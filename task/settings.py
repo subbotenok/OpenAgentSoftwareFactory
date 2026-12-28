@@ -11,10 +11,12 @@ DEFAULTS = {
     "paths": {
         "tests": ["tests"],
         "requirements": "docs/requirements.md",
+        "documents": ["docs"],
         "scenarios": "qa/scenarios",
     },
     "environments": {"names": []},
-    "limits": {"agents": 5, "check_seconds": 600},
+    "proves": {},
+    "limits": {"agents": 5, "check_seconds": 600, "wait_minutes": 40, "test_runs": 1},
 }
 
 

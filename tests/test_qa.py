@@ -143,7 +143,7 @@ def test_a_group_is_tested_together_with_develop(reviewed):
     reviewed.do("qa", "claim", second.split()[0])
     reviewed.do("qa", "pass", first.split()[0])
     # The second group was tested without the first one, so that test no longer counts.
-    assert "test again" in reviewed.refuse("qa", "pass", second.split()[0])
+    assert "repeat the test" in reviewed.refuse("qa", "pass", second.split()[0])
     assert reviewed.status(second.split()[0]) == "Ready for QA"
     reviewed.do("qa", "claim", second.split()[0])
     reviewed.do("qa", "pass", second.split()[0])
@@ -318,3 +318,21 @@ def test_the_regression_test_shows_the_epics_success_criteria(project):
     project.tested(task)
     said = project.do("qa", "show", project.entry("regression"))
     assert "survives a power cut" in said
+
+
+def test_documents_that_changed_during_a_test_do_not_undo_it(reviewed, in_qa):
+    write(reviewed.root, {"docs/notes.md": "decided today\n"})
+    reviewed.do("qa", "pass", in_qa)
+    files = set(in_develop(reviewed))
+    assert {f"src/{reviewed.the_task}.sh", "docs/notes.md"} <= files
+
+
+def test_scenarios_are_returned_to_their_author(reviewed):
+    entry = reviewed.entry("scenarios")
+    reviewed.do("qa", "claim", entry)
+    text = f"Covers {reviewed.the_task} AC-1\n"
+    write(reviewed.worktree(entry), {"qa/scenarios/a.md": text, "qa/scenarios/a.sh": "true\n"})
+    reviewed.do("qa", "submit", entry)
+    reviewed.do("reviewer", "claim", entry)
+    reviewed.do("reviewer", "return", entry, "--blocking", "the script can't fail")
+    assert reviewed.status(entry) == "Ready for QA"

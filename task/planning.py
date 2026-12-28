@@ -2,7 +2,7 @@
 
 import re
 
-from task import qa, repo, settings, store
+from task import documents, qa, repo, settings, store
 from task.rules import BEFORE_ROUTING, CLOSED, Refused
 
 LANES = {"dev": "Ready for Dev", "devops": "Ready for DevOps"}
@@ -72,7 +72,9 @@ def edit(items, args):
     allowed = ("In Analysis",) if args.role == "architect" else ("Draft", "TODO", "Open")
     if item.status not in allowed:
         raise Refused(f"{item.id} is {item.status}; you may edit: {', '.join(allowed)}")
-    store.change(item, **_given(args))
+    for link in args.links or ():
+        documents.check_link(link)
+    store.change(item, title=args.title, **_given(args))
     store.depend(item, args.depends)
     if args.group:
         qa.settle(item)  # the group it leaves may be empty now
@@ -85,15 +87,27 @@ def correct(items, args):
     item = find(items, args.id)
     if item.status in (*BEFORE_ROUTING, *CLOSED):
         raise Refused(f"{item.id} is {item.status}; only routed, open tasks are corrected")
+    if args.role not in ("main", "architect"):
+        if args.ac or args.back_to or args.depends or not args.scope:
+            raise Refused("you may only add files to the scope: --scope; return the task for more")
+        if item.status not in ("In TDD", "In Progress"):
+            raise Refused(f"{item.id} is {item.status}; it is not with you")
     criteria, note = list(item.meta.get("criteria", [])), args.note
     for name, text in args.ac:
         note += f"\n{name} was: {_criterion(item, name)}"
         criteria[int(name.removeprefix("AC-")) - 1] = text
     records = store.record(item, args.role, "corrected", note=note)
     scope = [*item.meta.get("scope", []), *args.scope]
-    store.change(item, records=records, scope=scope, criteria=criteria)
+    status = item.status
+    if args.back_to:
+        if item.status not in ("Ready for Dev", "Ready for DevOps") or not item.meta.get("tdd"):
+            raise Refused(
+                f"{item.id} is {item.status}; only a task with tests that waits goes back"
+            )
+        status = "Ready for TDD"
+    store.change(item, status, records=records, scope=scope, criteria=criteria)
     store.depend(item, args.depends)
-    return f"{item.id} corrected; its status is still {item.status}"
+    return f"{item.id} corrected; it is {status}"
 
 
 def approve(items, args):

@@ -40,9 +40,13 @@ Ask a few questions at a time, each with your proposal. You need to know:
 Copy what fits from `${CLAUDE_PLUGIN_ROOT}/templates/` and fill it in. Leave out what this project
 doesn't need.
 
-- `factory.toml`: commands, paths, environments and limits.
+- `factory.toml`: commands, paths, environments and limits. Switch on every lint rule that fits the project: what a tool
+  checks, no reviewer has to. `[proves]` says in a few words what each command proves; the Reviewer sees it and
+  doesn't check it again. `report` is a command whose output the Reviewer judges, such as `break-tests` for Python.
 - `docs/requirements.md`: every requirement gets a permanent number such as `LOG-3`. The code, tests and
   scenarios refer to it, so a number is never reused, even after its requirement is dropped.
+- Architecture and other long documents: numbered headings that name their content, sections below about 600 words,
+  each fact in one place. Agents read sections (`task read`), not documents.
 - `docs/standards.md`: the rules for this project's languages, and the glossary: one name per concept.
 - `docs/testing.md`: how to deploy every application to a test environment, step by step, and how to see
   that it runs. QA follows it literally.

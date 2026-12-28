@@ -198,3 +198,46 @@ def test_corrected_tests_may_pass_when_the_code_exists(project, tdd):
 def test_a_change_to_tests_alone_needs_no_code(project, claimed):
     write(project.worktree(claimed), {"tests/test_log.sh": GOOD["tests/test_log.sh"]})
     project.do("developer", "submit", claimed)
+
+
+def test_outdated_tests_go_back_before_anyone_implements(project, tdd):
+    write(project.worktree(tdd), failing(tdd))
+    project.do("tdd", "submit", tdd, "--note", "src/log.sh does not exist yet")
+    note = ("--note", "the limit is 10 now", "--ac", "AC-1", "at most 10")
+    project.do("main", "correct", tdd, *note, "--back-to", "tdd")
+    assert project.status(tdd) == "Ready for TDD"
+
+
+def test_corrected_tests_that_pass_go_straight_to_review(project, tdd):
+    write(project.worktree(tdd), failing(tdd))
+    project.do("tdd", "submit", tdd, "--note", "src/log.sh does not exist yet")
+    project.developed(tdd, {"src/log.sh": "true\n"})
+    project.do("reviewer", "claim", tdd)
+    project.do("reviewer", "return", tdd, "--to", "tdd", "--blocking", "a test can't fail")
+    project.do("tdd", "claim", tdd)
+    write(project.worktree(tdd), {"tests/test_more.sh": f"# {tdd} AC-1\ntrue\n"})
+    assert "ready for review" in project.do("tdd", "submit", tdd, "--note", "one more")
+    assert project.status(tdd) == "Ready for Review"
+
+
+def test_a_developer_adds_a_missing_file_to_the_scope(started):
+    task = started.the_task
+    note = ("--note", "the build names each file")
+    assert "not with you" in started.refuse(
+        "developer", "correct", task, *note, "--scope", "Makefile"
+    )
+    started.do("developer", "claim", task)
+    started.refuse("developer", "correct", task, *note, "--ac", "AC-1", "less")
+    started.do("developer", "correct", task, *note, "--scope", "Makefile")
+    write(started.worktree(task), {"Makefile": "all:\n"})
+    started.do("developer", "submit", task)
+    assert "the build names each file" in started.do("reviewer", "show", task)
+
+
+def test_a_test_that_fails_by_chance_is_found_at_submission(started):
+    with (started.root / "factory.toml").open("a") as settings:
+        settings.write("\n[limits]\ntest_runs = 3\n")
+    started.do("developer", "claim", started.the_task)
+    once = "[ ! -e ../ran ] || exit 1\ntouch ../ran\n"
+    write(started.worktree(started.the_task), {"tests/test_once.sh": once})
+    assert "in run 2" in started.refuse("developer", "submit", started.the_task)

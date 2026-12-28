@@ -5,7 +5,7 @@ import subprocess
 import sys
 from fnmatch import fnmatch
 
-from task import repo
+from task import documents, repo
 from task import settings as project_settings
 from task.rules import Refused
 
@@ -54,7 +54,7 @@ def run_command(command, folder, seconds):
     return done.returncode == 0, "\n".join(done.stdout.splitlines()[-SHOWN_LINES:])
 
 
-def commands(folder, settings):
+def commands(folder, settings, test_runs=1):
     """Run the project's checks in order and stop at the first that fails."""
     results = {}
     for step in STEPS:
@@ -62,11 +62,14 @@ def commands(folder, settings):
         if not command:
             results[step] = "absent"
             continue
-        print(f"running {step}: {command}", file=sys.stderr, flush=True)  # it may take minutes
-        passed, output = run_command(command, folder, settings["limits"]["check_seconds"])
-        if not passed:
-            raise Refused(f"{step} failed: {command}\n{output}")
-        results[step] = "passed"
+        runs = test_runs if step == "test" else 1
+        for run in range(1, runs + 1):
+            print(f"running {step}: {command}", file=sys.stderr, flush=True)  # it may take minutes
+            passed, output = run_command(command, folder, settings["limits"]["check_seconds"])
+            if not passed:
+                chance = f" in run {run} after it had passed, so by chance" if run > 1 else ""
+                raise Refused(f"{step} failed{chance}: {command}\n{output}")
+        results[step] = "passed" if runs == 1 else f"passed {runs} times"
     return results
 
 
@@ -78,7 +81,57 @@ def development(item, folder, base, settings):
     _locked_tests(item, folder)
     _secrets(folder, base, files)
     _requirements(item, folder, settings, files)
-    return commands(folder, settings)
+    if faults := documents.faults(folder, files):
+        raise Refused("documents: " + "\n".join(faults))
+    return commands(folder, settings, settings["limits"]["test_runs"])
+
+
+def passing(folder):
+    """The results of all checks, or None if one fails."""
+    try:
+        return commands(folder, project_settings.load())
+    except Refused:
+        return None
+
+
+def facts(item, folder, base, results):
+    """What the Reviewer needn't check again, and what the project's own report found."""
+    settings = project_settings.load()
+    proved = [
+        f"{step} {result}: {settings['proves'].get(step, 'no fault found')}"
+        for step, result in results.items()
+        if result != "absent"
+    ]
+    proved += [
+        "every changed file is in the scope, nothing looks like a secret",
+        "links and requirement numbers in the changed documents exist",
+    ]
+    if item.meta.get("locked"):
+        proved.append("the locked tests are as their author wrote them")
+    named = _tests_by_criterion(item, folder, settings)
+    command = settings["commands"].get("report")
+    report = ""
+    if command:
+        print(f"running report: {command}", file=sys.stderr, flush=True)
+        _, report = run_command(
+            command.replace("{base}", repo.start(folder, base)),
+            folder,
+            settings["limits"]["check_seconds"],
+        )
+    return {"proved": proved, "tests": named, "report": report}
+
+
+def _tests_by_criterion(item, folder, settings):
+    texts = {
+        path: (folder / path).read_text(errors="replace")
+        for path in repo.git("ls-files", "--", *settings["paths"]["tests"], cwd=folder).splitlines()
+        if (folder / path).is_file()
+    }
+    rows = []
+    for number in range(1, len(item.meta["criteria"]) + 1):
+        places = [path for path, text in texts.items() if names(text, item.id, f"AC-{number}")]
+        rows.append(f"AC-{number}: {', '.join(places) or 'named by no test'}")
+    return rows
 
 
 def _locked_tests(item, folder):
@@ -101,10 +154,10 @@ def _secrets(folder, base, files):
 def _requirements(item, folder, settings, files):
     """Code and tests name what they implement, so that `grep` finds them (section 9, rule 5).
 
-    A change to tests alone has no code, and infrastructure is tested by QA's scenarios.
+    Documents and tests alone have no code, and infrastructure is tested by QA's scenarios.
     """
     places = settings["paths"]["tests"]
-    has_code = any(not under(path, places) for path in files)
+    has_code = any(not under(path, places) and not path.endswith(".md") for path in files)
     has_tests = item.meta["lane"] != "Ready for DevOps"
     for name in item.meta.get("requirements", []):
         found = repo.run("grep", "-l", "-w", "-F", name, cwd=folder).stdout.splitlines()

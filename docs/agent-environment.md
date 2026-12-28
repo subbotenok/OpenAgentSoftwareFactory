@@ -290,6 +290,20 @@ next:     fix F1; AC-1 and AC-2 are met
 - **"Checked: no" is not a pass.** A check that could not run is reported with its reason, and the
   task does not advance.
 
+### Keeping what an agent knows
+
+In the first sprints a second round by the same agent cost 19,000 to 124,000 units (a unit is the price of one
+new input token), a complete new review 225,000 to 445,000. But an agent's cached context lasts only five
+minutes after its last step.
+
+- After `submit` or `return` an agent runs `task wait`. One wait lasts four minutes, costs a tenth of the
+  context's price and keeps the cache. When the task comes back, `wait` claims it and prints only what is new.
+- Fifty minutes of waiting cost as much as writing the context into the cache once more, so the limit is a
+  little below that (`wait_minutes`). After it, or as soon as nothing more can come back, the agent is released.
+- Meanwhile `task next` doesn't offer the task to anyone else.
+- A cache that lasts an hour would save the waiting, but makes everything written to it 60% dearer. In sprint 4
+  that would have been 20% more in total.
+
 ## 8. Roles
 
 | Role | Does | Must not | Model |
@@ -355,12 +369,16 @@ removed and rewritten. If that needs files outside the scope, the task goes to t
    |  7. all tests                                                |
    |  8. no secrets in the change                                 |
    |  9. the task's requirement numbers appear in code and tests  |
+   | 10. links and requirement numbers in documents exist         |
+   | 11. the project's report: what a tool notices, can't judge   |
    +-----------+--------------------------------------+-----------+
                | all passed                           | any failed
                v                                      v
    +--------------------------------------+   back to the Developer
    |  REVIEWER   Opus, one agent          |   with the exact output
    |                                      |
+   |  gets: what the checks have proved   |
+   |  (not checked again) and the report  |
    |  reads: the task, the project's own  |
    |  rules, the change, the code around  |
    |  it and the review notes             |
@@ -382,6 +400,13 @@ removed and rewritten. If that needs files outside the scope, the task goes to t
 
 - **Optimisation.** Waste inside the change is a finding. An opportunity elsewhere becomes a proposal
   for a new task and does not hold this one back.
+- **What a tool checks, the Reviewer doesn't.** `task submit` stores a list of what it proved for the
+  submitted commit; the project says in `[proves]` what each command stands for. `task show` puts it
+  before the Reviewer. So each fault that a lint rule can find makes every later review cheaper.
+- **The report** (`report` in `factory.toml`) never refuses a change. For Python the factory brings
+  `break-tests`: it breaks the changed lines one at a time and lists the breaks that no test notices.
+- **Repeated test runs** are the script's work too (`test_runs`), because a test that fails by chance costs
+  whole rounds later.
 - **Checks 4 to 7 are commands named by the project.** For Python they might be ruff, ty and pytest.
   Another language needs no change in the factory.
 - **Coding standards live in the project**, not in the reviewer's instructions. A rule added there
@@ -731,6 +756,11 @@ couldn't tell what caused a better or worse result.
 - **Budget.** Comparisons use the same subscription as the work, so each has a token limit set in
   advance.
 
+**Figures.** `task stats` reads them from Claude Code's transcripts: cost by role, by task and by criterion, the
+size of the context at the start, lost caches and returns. In the first four sprints small tasks (up to 4 criteria)
+cost 258,000 units per criterion, medium ones 192,000 and large ones (9 or more) 154,000, but large ones came back
+more often: 1.1 times against 0.6 and 0.1. So tasks are cut large, and the returns are watched.
+
 **Experiments already planned:**
 
 | # | Question | Starts with | Compared with | When |
@@ -774,7 +804,10 @@ at every submission.
 | `task approve`, `task answer`, `task cancel` | Main Agent, on your word | Approve a Draft or an epic, pass on your answer, drop a task |
 | `task propose` | everyone | Record something noticed, as a Draft for you and the Main Agent |
 | `task next`, `task show`, `task holds` | everyone | Read the queue, one task, or the holds |
-| `task correct` | Main Agent, Architect | Add a correction or a dependency to a task that is already routed, or replace one of its criteria |
+| `task read` | everyone | Print the outline of a document, one section, a requirement, or the sections that contain some words |
+| `task wait` | Developer, DevOps, Reviewer, QA; Main Agent | Stay until the own task comes back (section 7); the Main Agent waits until an agent can be started |
+| `task correct` | Main Agent, Architect | Add a correction or a dependency to a routed task, replace one of its criteria, or send it back to TDD for that |
+| `task correct --scope` | working roles too | Add a file that the work turned out to need; the Reviewer sees it |
 | `task claim`, `task unclaim` | working roles | Take a task, or give it back |
 | `task route`, `task split` | Architect | Finish the analysis |
 | `task submit` | TDD Developer, Developer, DevOps | Run the checks and move on |
@@ -785,7 +818,7 @@ at every submission.
 | `task env` | QA, Developer, DevOps | Reserve or free a test environment |
 | `task publish` | Main Agent, after your approval | Bring `develop` into `main` and tag the release |
 | `task init` | Main Agent | Set up the task store and `develop`, once |
-| `task spent` | Main Agent | Note the tokens an agent used, which only the session that started it sees |
+| `task instructions` | everyone | Print what the plugin tells a role, for a session without the plugin |
 | `task about` | everyone | The licence and origin of the program |
 
 Each call names its role, as in `task --as reviewer pass ID`. Commands that only read work without it.
@@ -913,6 +946,6 @@ role where the improved ones are proven better. See `comparisons/2026-12-28-spri
 2. The `lead`, `setup` and `improve` skills, and the DevOps role.
 3. A return, a hold, a split, a regression and a release with real agents. The automatic tests cover them.
 4. Several agents at once on one project, up to the five we want to start with.
-5. How the Main Agent sees what is left of the subscription limit. Otherwise it goes by `task spent`.
+5. How the Main Agent sees what is left of the subscription limit. Otherwise it goes by `task stats`.
 
 Sprint 0 has to answer these.
