@@ -70,7 +70,9 @@ def propose(items, args):
 def edit(items, args):
     item = find(items, args.id)
     allowed = ("In Analysis",) if args.role == "architect" else ("Draft", "TODO", "Open")
-    if item.status not in allowed:
+    parent = items.get(item.parent)
+    part = item.status == "TODO" and parent and parent.status == "In Analysis"
+    if item.status not in allowed and not part:
         raise Refused(f"{item.id} is {item.status}; you may edit: {', '.join(allowed)}")
     for link in args.links or ():
         documents.check_link(link)

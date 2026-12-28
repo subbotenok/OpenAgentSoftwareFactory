@@ -156,6 +156,7 @@ def test_split_needs_every_criterion_covered(project):
     project.do("architect", "add", "Send", "--parent", parent, "--covers", "AC-1")
     assert "AC-2" in project.refuse("architect", "split", parent)
     child = project.do("architect", "add", "Receive", "--parent", parent, "--covers", "AC-2")
+    project.do("architect", "edit", child, "--scope", "src/receive.sh")
     project.do("architect", "split", parent)
     assert project.status(parent) == "Split"
     assert project.status(child) == "TODO"

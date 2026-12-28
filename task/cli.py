@@ -42,7 +42,7 @@ def _fields(command):
         "--link",
         dest="links",
         action="append",
-        metavar="DOCUMENT SECTION",
+        metavar='"DOCUMENT SECTION"',
         help="what to read, in the words of `task read`, such as 'architecture 6.1'",
     )
     command.add_argument("--group")
