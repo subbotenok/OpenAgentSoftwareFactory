@@ -185,6 +185,7 @@ def submit(entry, args):
     """Scenarios join at once; scripts among them are code, so they are reviewed first."""
     folder, target = repo.folder(entry.id), repo.target(entry)
     files = checks.committed(folder, target)
+    checks.moved_since_return(entry, folder, args.note)
     place = settings.load()["paths"]["scenarios"]
     if outside := [path for path in files if not checks.under(path, [place])]:
         raise Refused(f"QA changes only {place}: {', '.join(outside)}")

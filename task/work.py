@@ -97,6 +97,7 @@ def submit(items, args):
     try:
         if item.status == "In TDD":
             return _submit_tests(item, args, folder, base)
+        checks.moved_since_return(item, folder, args.note)
         results = checks.development(item, folder, base, settings.load())
     except Refused as failure:
         # The task stays with its developer; the record is for the sprint evaluation.

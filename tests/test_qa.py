@@ -351,3 +351,5 @@ def test_scenarios_are_returned_to_their_author(reviewed):
     reviewed.do("reviewer", "claim", entry)
     reviewed.do("reviewer", "return", entry, "--blocking", "the script can't fail")
     assert reviewed.status(entry) == "Ready for QA"
+    reviewed.do("qa", "claim", entry)
+    assert "nothing was committed" in reviewed.refuse("qa", "submit", entry)

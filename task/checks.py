@@ -42,6 +42,17 @@ def committed(folder, base):
     return files
 
 
+def moved_since_return(item, folder, note):
+    """Refuse the commit that was just returned: the reviewer would only find the same again."""
+    results = [record["result"] for record in item.meta.get("records", [])]
+    last = next((result for result in reversed(results) if result in ("submitted", "returned")), "")
+    if last == "returned" and not note and repo.head(cwd=folder) == item.meta.get("submitted"):
+        raise Refused(
+            "this commit was returned and nothing was committed since; commit the corrections, "
+            "or say why it is right as it is: --note"
+        )
+
+
 def run_command(command, folder, seconds):
     """A project's own command: whether it succeeded, and the end of its output."""
     try:

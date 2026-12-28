@@ -50,6 +50,17 @@ def test_nothing_changed_is_refused(project, claimed):
     assert "nothing" in project.refuse("developer", "submit", claimed)
 
 
+def test_a_returned_commit_is_not_submitted_again_unexplained(project, claimed):
+    write(project.worktree(claimed), GOOD)
+    project.do("developer", "submit", claimed)
+    project.do("reviewer", "claim", claimed)
+    project.do("reviewer", "return", claimed, "--to", "dev", "--blocking", "x")
+    project.do("developer", "claim", claimed)
+    assert "nothing was committed" in project.refuse("developer", "submit", claimed)
+    project.do("developer", "submit", claimed, "--note", "x is right: see the design")
+    assert project.status(claimed) == "Ready for Review"
+
+
 def test_a_file_outside_the_scope_is_refused(project, claimed):
     write(project.worktree(claimed), GOOD | {"docs/extra.md": "x\n"})
     assert "docs/extra.md" in project.refuse("developer", "submit", claimed)

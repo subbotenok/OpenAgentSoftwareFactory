@@ -44,7 +44,7 @@ Expected: the second computer says who is writing, and its mark is not stored.
 - No scenario repeats the project's checks: they run for every submission.
 - A longer script is code (rules: skill `code-rules`) and gets a review.
 
-Commit, `task --as qa submit ID`, and wait if it goes to review.
+Commit, `task --as qa submit ID`, and wait if it goes to review. For scripts it runs the project's format and lint first.
 
 ## Testing (`test`, `regression`)
 
