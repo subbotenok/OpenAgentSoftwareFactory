@@ -154,6 +154,7 @@ def test_split_needs_every_criterion_covered(project):
     parent = project.task(project.epic(), "Replication", "--ac", "receives")
     project.do("architect", "claim", parent)
     project.do("architect", "add", "Send", "--parent", parent, "--covers", "AC-1")
+    assert "Send" not in project.do("main", "next")  # its Architect routes it too
     assert "AC-2" in project.refuse("architect", "split", parent)
     child = project.do("architect", "add", "Receive", "--parent", parent, "--covers", "AC-2")
     project.do("architect", "edit", child, "--scope", "src/receive.sh")

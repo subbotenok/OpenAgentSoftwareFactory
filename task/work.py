@@ -232,8 +232,15 @@ def startable(items):
     waiting_items = [
         i for i in items.values()
         if i.status in order and not waiting.kept(i) and not obstacles(items, i)
+        and not _being_split(items, i)
     ]  # fmt: skip
     return sorted(waiting_items, key=lambda item: (order.index(item.status), qa.rank(item)))
+
+
+def _being_split(items, item):
+    """Its Architect is still at work on the whole and routes this part too."""
+    parent = items.get(item.parent)
+    return item.status == "TODO" and parent is not None and parent.status == "In Analysis"
 
 
 def row(item):

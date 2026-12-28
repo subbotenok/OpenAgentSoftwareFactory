@@ -131,6 +131,13 @@ def test_the_requirement_must_be_named(project, claimed, place):
     assert place in said
 
 
+def test_a_document_alone_names_its_requirement_in_no_test(project, claimed):
+    project.do("main", "correct", claimed, "--note", "a page only", "--scope", "docs/page.md")
+    write(project.worktree(claimed), {"docs/page.md": "# Page\n\nHow entries are appended.\n"})
+    project.do("developer", "submit", claimed)
+    assert project.status(claimed) == "Ready for Review"
+
+
 def test_an_absent_check_is_reported_as_absent(project, claimed):
     write(project.worktree(claimed), GOOD)
     project.do("developer", "submit", claimed)

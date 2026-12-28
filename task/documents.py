@@ -109,7 +109,8 @@ def _file(folder, name):
 def _matches(found, title):
     wanted = title.lstrip("§").rstrip(".").casefold()
     numbered = [s for s in found if s.title.split(" ")[0].rstrip(".") == wanted]
-    return numbered or [s for s in found if wanted in s.title.casefold()]
+    same = [s for s in found if s.title.casefold() == wanted]
+    return numbered or same or [s for s in found if wanted in s.title.casefold()]
 
 
 def _section(path, found, title, *, whole=False):

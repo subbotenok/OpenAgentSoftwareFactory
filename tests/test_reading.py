@@ -71,6 +71,13 @@ def test_a_requirement_comes_with_the_sections_that_name_it(book):
     assert "docs/log.md § 1.1 Hash" in said
 
 
+def test_a_heading_given_in_full_is_not_ambiguous(started):
+    text = "# Page\n\n## Errors\n\nAll of them.\n\n## Errors at start\n\nTwo.\n"
+    write(started.root, {"docs/errors.md": text})
+    assert "All of them" in started.do("developer", "read", "errors", "Errors")
+    assert "could be" in started.refuse("developer", "read", "errors", "Error")
+
+
 def test_a_worktree_shows_its_own_documents(started, monkeypatch):
     started.do("developer", "claim", started.the_task)
     write(started.worktree(started.the_task), {"docs/new.md": "# New\n\nOnly here.\n"})

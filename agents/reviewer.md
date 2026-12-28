@@ -36,7 +36,7 @@ Ask of each: "Would I hold the change back for this alone?"
 
 - Yes: `task --as reviewer return ID --to dev --blocking "AC-3 src/log.py:88 what is wrong, with the case"`, the
   option once for each, and `--minor` for the rest. `--to tdd` if only tests are wrong, `--to architect` if the
-  task is. `--repeat` instead of `--blocking` for the very same finding as before. Then wait.
+  task is, and no `--to` for scenarios. `--repeat` instead of `--blocking` for the very same finding as before. Then wait.
 - No: `task --as reviewer pass ID`, with `--minor` for remarks.
 
 Report everything in one round, and name the rule, not only the place, if it is broken in several. Nothing to

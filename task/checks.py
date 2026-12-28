@@ -169,11 +169,13 @@ def _secrets(folder, base, files):
 def _requirements(item, folder, settings, files):
     """Code and tests name what they implement, so that `grep` finds them (section 9, rule 5).
 
-    Documents and tests alone have no code, and infrastructure is tested by QA's scenarios.
+    Documents and tests alone have no code, documents alone no tests either, and
+    infrastructure is tested by QA's scenarios.
     """
     places = settings["paths"]["tests"]
     has_code = any(not under(path, places) and not path.endswith(".md") for path in files)
-    has_tests = item.meta["lane"] != "Ready for DevOps"
+    only_documents = all(path.endswith(".md") for path in files)
+    has_tests = item.meta["lane"] != "Ready for DevOps" and not only_documents
     for name in item.meta.get("requirements", []):
         found = repo.run("grep", "-l", "-w", "-F", name, cwd=folder).stdout.splitlines()
         tests = [path for path in found if under(path, places)]
@@ -193,7 +195,8 @@ def tdd(item, folder, base, settings):
     text = "\n".join(path.read_text(errors="replace") for path in present)
     untested = [name for name in item.meta["tdd"] if not names(text, item.id, name)]
     if untested:
-        raise Refused(f"no test names {', '.join(f'{item.id} {name}' for name in untested)}")
+        missing = ", ".join(f"{item.id} {name}" for name in untested)
+        raise Refused(f"no test names {missing}; each stands in full, with the id of the task")
     # Once code exists, corrected tests may well pass; only the first ones must fail.
     if not item.meta.get("locked"):
         command = settings["commands"].get("test")
