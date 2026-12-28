@@ -11,6 +11,7 @@ from task import waiting
 def quick(monkeypatch):
     monkeypatch.setattr(waiting, "ONE_WAIT", 0)
     monkeypatch.setattr(waiting, "PAUSE", 0)
+    monkeypatch.setattr(waiting, "STARTING", 0)
 
 
 def test_the_developer_takes_a_returned_task_again(started):
@@ -60,7 +61,16 @@ def test_the_main_agent_hears_of_each_start_once(started):
     started.developed(task)
     said = started.do("main", "wait")
     assert f"{task}  reviewer" in said
-    assert "no agent works" in started.do("main", "wait")
+    said = started.do("main", "wait")
+    assert "no agent works" in said
+    assert task in said.split("claimed by nobody:")[1]
+
+
+def test_the_main_agent_waits_for_an_agent_that_is_just_starting(started, monkeypatch):
+    monkeypatch.setattr(waiting, "STARTING", 300)
+    monkeypatch.setattr(waiting, "MAIN_WAITS", 0.5)
+    started.do("main", "wait")
+    assert "for two hours" in started.do("main", "wait")
 
 
 def test_wrong_tests_go_back_before_anyone_implements(started):

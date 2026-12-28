@@ -17,6 +17,7 @@ PAUSE = 5
 STILL_THERE = 330  # an agent between two waits still counts as waiting
 OFFERS = "task-offered.json"
 MAIN_WAITS = 7200
+STARTING = 300  # an agent just started needs this long at most until it claims its task
 # Where a task can be while the role that handed it on may still be needed.
 MAY_RETURN = {
     "developer": ("Ready for Review", "In Review", "Ready for TDD", "In TDD"),
@@ -101,8 +102,10 @@ def _next_start():
         if new:
             place.write_text(json.dumps(now))
             return "\n".join(["start:", *(work.row(item) for item in new)])
-        if not any(_moving(items, item) for item in items.values()):
-            return "nothing to start, and no agent works or waits"
+        starting = now and time.time() - place.stat().st_mtime < STARTING
+        if not starting and not any(_moving(items, item) for item in items.values()):
+            unclaimed = f"; named before, but claimed by nobody: {', '.join(now)}" if now else ""
+            return f"nothing new to start, and no agent works or waits{unclaimed}"
         time.sleep(PAUSE)
     return "nothing to start for two hours; look at the board"
 
