@@ -163,23 +163,27 @@ def main():
             copies.put(_copy(Path(work, str(number))))
         with ThreadPoolExecutor(given.jobs) as pool:
             files = sorted({name for names in tests.values() for name in names})
-            times = dict(
+            alone = dict(
                 zip(files, pool.map(lambda f: _time(f, given, copies), files), strict=True)
             )
+            times = {name: None if noticed else took for name, (noticed, took) in alone.items()}
             commands = {path: _stages(names, times, given.run) for path, names in tests.items()}
             ends = time.monotonic() + given.seconds
             results = list(pool.map(lambda b: _try(b, commands, copies, ends), chosen))
     _report(chosen, results, len(found))
-    if slow := [name for name in files if not times[name]]:
-        print(f"  left out, slower than {given.slow} s or failing alone: {', '.join(slow)}")
+    for name, (noticed, took) in alone.items():
+        if noticed and took >= given.slow:
+            print(f"  left out, slower than {given.slow} s: {name}")
+        elif noticed:
+            print(f"  left out, FAILS without any break: {given.run.replace('{tests}', name)}")
 
 
 def _time(name, given, copies):
-    """The seconds a test file takes without a break, or None if it is of no use here."""
+    """Whether a test file fails or hangs without a break, and the seconds it takes."""
     folder, began = copies.get(), time.monotonic()
     try:
         noticed = run(given.run.replace("{tests}", name), folder, given.slow)
-        return None if noticed else time.monotonic() - began
+        return noticed, time.monotonic() - began
     finally:
         copies.put(folder)
 
