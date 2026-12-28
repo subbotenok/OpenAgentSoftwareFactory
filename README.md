@@ -1,7 +1,7 @@
 # OpenAgentSoftwareFactory (OASF)
 
 An open environment in which AI agents build software, from the first idea to a tested release. You decide
-what is built and released. Agents analyse, write tests, implement, review and test it in small tasks.
+what is built and released. Agents analyse, write tests, implement, review and test it task by task.
 
 ```
   you + Main Agent --> Architect --> TDD --> Developer --> Reviewer --> QA --> develop --> you --> main
@@ -11,13 +11,15 @@ what is built and released. Agents analyse, write tests, implement, review and t
 
 - **Rules are enforced by a program, not by hope.** The `task` command checks every step: who may do it,
   whether the tests really fail first and pass later, and whether the change stays in its scope.
+- **What a tool can check, no agent checks.** The reviewer sees what the tools have proved, and a report of changed lines
+  that no test protects.
 - **Every requirement can be found** in the code, tests and scenarios by its number.
 - **For any language or technology.** A project names its own commands and rules.
 - **It improves by measurement.** Changes to the agents are adopted only if a comparison shows a gain.
 
-**Status: early.** Two sprints of a real project, FreeBallroomComp, have gone through all roles with the `task`
-command and the role instructions. The plugin as a whole, with its hook, hasn't been run in Claude Code yet: in
-both sprints the agents got their instructions as files.
+**Status: early.** Four sprints of a real project, FreeBallroomComp, have gone through all roles with the `task`
+command and the role instructions. The plugin as a whole, with its hook, hasn't been run in Claude Code yet: there
+the agents got their instructions from files.
 
 ## Requirements
 
@@ -43,7 +45,7 @@ usage reports of Beads (those of Claude Code follow your Claude Code settings), 
 |---|---|
 | `task/`, `bin/` | the `task` command and the setup script |
 | `agents/` | one file for each role |
-| `skills/` | how to set up, lead and improve, and the rules for all code |
+| `skills/` | how to set up, lead and improve, how agents work on a task, and the rules for all code |
 | `hooks/` | stops an agent that leaves its role |
 | `templates/` | the files a project starts with |
 | `evals/` | test cases for the agents |

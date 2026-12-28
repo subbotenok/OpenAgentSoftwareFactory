@@ -7,7 +7,7 @@ exist. Section 17 lists what is decided, and section 18 what has been tried and 
 
 The factory is a reusable environment in which AI agents build a software project from its first idea to
 tested, released software. You and the Main Agent decide what to build. The other agents specify, test,
-implement, review and verify it, one small task at a time.
+implement, review and verify it, one task at a time.
 
 It is not tied to a language, a technology or a kind of task. A project tells the environment what it
 needs in its own settings (section 15).
