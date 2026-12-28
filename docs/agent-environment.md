@@ -900,6 +900,9 @@ serious faults in `task`: the main folder stayed on `main`, so new settings woul
 the first release, and a task did not get the code of another group it depended on. Both are corrected and
 covered by tests.
 
+**Improved instructions compared with the original ones** after the first sprint of FreeBallroomComp: 42 runs, and no
+role where the improved ones are proven better. See `comparisons/2026-12-28-sprint-1.md`.
+
 **Not yet tried:**
 
 1. The plugin loaded into Claude Code. In the trial, general agents read the instructions from the files. So it is
