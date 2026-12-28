@@ -32,7 +32,8 @@ criteria goes into the commit message or `--note`, with the sections it needs.
 
 ## Wait before you leave
 
-If the work may come back to you, stay: you know it, and a new agent would read everything again. After
+This is for the Developer, DevOps and the Reviewer, and for QA after scenarios. Work may come back to you: stay,
+because you know it, and a new agent would read everything again. After
 `submit` or `return` run `task --as ROLE wait ID` (Bash timeout 600000). It ends with one of these:
 
 - the task is yours again, with what is new: go on with it;

@@ -25,6 +25,6 @@ Another agent implements it and can't change your tests, so they are the exact d
    - Wait for a condition, not for a time, and give time limits a generous reserve.
 5. Run your new files three times. Each test must fail because the behaviour is missing, not because of an
    import or a typo.
-6. Commit, then `task --as tdd submit ID --note "why each test fails"`, and finish: you needn't wait.
+6. Commit, then `task --as tdd submit ID --note "why each test fails"`, and finish.
 
 If the task came back, correct only what the records name. Those tests may pass if the code exists.
