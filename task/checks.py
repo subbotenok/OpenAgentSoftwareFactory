@@ -176,13 +176,16 @@ def _requirements(item, folder, settings, files):
     has_code = any(not under(path, places) and not path.endswith(".md") for path in files)
     only_documents = all(path.endswith(".md") for path in files)
     has_tests = item.meta["lane"] != "Ready for DevOps" and not only_documents
+    missing = []
     for name in item.meta.get("requirements", []):
         found = repo.run("grep", "-l", "-w", "-F", name, cwd=folder).stdout.splitlines()
         tests = [path for path in found if under(path, places)]
         code = [path for path in found if path not in tests and under(path, item.meta["scope"])]
         for kind, needed, found_in in (("code", has_code, code), ("tests", has_tests, tests)):
             if needed and not found_in:
-                raise Refused(f"{name} is named nowhere in the {kind}")
+                missing.append(f"{name} is named nowhere in the {kind}")
+    if missing:
+        raise Refused("; ".join(missing))
 
 
 def tdd(item, folder, base, settings):

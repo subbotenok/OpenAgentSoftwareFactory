@@ -6,7 +6,7 @@ import threading
 import pytest
 from conftest import git, write
 
-from task import store
+from task import store, work
 from task.cli import main
 
 
@@ -150,7 +150,7 @@ def test_groups_may_not_wait_for_each_other(project):
     assert "circle" in project.refuse("architect", "route", c, "dev")
 
 
-def test_split_needs_every_criterion_covered(project):
+def test_split_needs_every_criterion_covered(project, monkeypatch):
     parent = project.task(project.epic(), "Replication", "--ac", "receives")
     project.do("architect", "claim", parent)
     project.do("architect", "add", "Send", "--parent", parent, "--covers", "AC-1")
@@ -161,6 +161,9 @@ def test_split_needs_every_criterion_covered(project):
     project.do("architect", "split", parent)
     assert project.status(parent) == "Split"
     assert project.status(child) == "TODO"
+    assert "Receive" not in project.do("main", "next")
+    monkeypatch.setattr(work, "ROUTING_MINUTES", 0)
+    assert "Receive" in project.do("main", "next")  # its Architect has forgotten it
 
 
 def test_a_question_reaches_the_user_after_two_architects(project):

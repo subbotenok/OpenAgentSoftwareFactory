@@ -1,9 +1,12 @@
 """Taking a task and handing it on. Implements: design sections 4 to 7."""
 
+from datetime import UTC, datetime, timedelta
+
 from task import checks, holds, qa, repo, settings, sprint, store, waiting
 from task.planning import find
 from task.rules import CLOSED, DEVELOPMENT, QUEUES, Refused, queue_of
 
+ROUTING_MINUTES = 15  # after a split its Architect still routes the parts
 JOINED = ("Ready for QA", "In QA", "Done", "Cancelled")
 # Where each role's work can go back to (design section 6).
 RETURNS = {
@@ -238,9 +241,14 @@ def startable(items):
 
 
 def _being_split(items, item):
-    """Its Architect is still at work on the whole and routes this part too."""
+    """Its Architect is still at work: on the whole, or routing the parts after the split."""
     parent = items.get(item.parent)
-    return item.status == "TODO" and parent is not None and parent.status == "In Analysis"
+    if item.status != "TODO" or parent is None or item.meta.get("records"):
+        return False
+    if parent.status != "Split":
+        return parent.status == "In Analysis"
+    split = datetime.fromisoformat(parent.meta["records"][-1]["at"])
+    return datetime.now(UTC) - split < timedelta(minutes=ROUTING_MINUTES)
 
 
 def row(item):

@@ -131,6 +131,12 @@ def test_the_requirement_must_be_named(project, claimed, place):
     assert place in said
 
 
+def test_everything_unnamed_is_said_at_once(project, claimed):
+    write(project.worktree(claimed), {"src/log.sh": "true\n", "tests/test_log.sh": "true\n"})
+    said = project.refuse("developer", "submit", claimed)
+    assert "in the code; LOG-1 is named nowhere in the tests" in said
+
+
 def test_a_document_alone_names_its_requirement_in_no_test(project, claimed):
     project.do("main", "correct", claimed, "--note", "a page only", "--scope", "docs/page.md")
     write(project.worktree(claimed), {"docs/page.md": "# Page\n\nHow entries are appended.\n"})
