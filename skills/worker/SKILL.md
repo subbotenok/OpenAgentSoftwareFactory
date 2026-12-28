@@ -7,8 +7,8 @@ description: How every agent of OpenAgentSoftwareFactory works on a task - the t
 
 You get one task id. `task` keeps all state: `task --as ROLE claim ID` gives you the task and prints your
 worktree, the only place where you change files. `task show ID` prints criteria, requirements, scope and
-records. `task COMMAND --help` explains the rest. `submit`, `pass` and `claim` can take minutes: give the
-Bash tool a timeout of 600000.
+records. `task COMMAND --help` explains the rest. `submit` and `pass` can take minutes: run
+them with `run_in_background` and read their output when they end. Don't poll.
 
 ## Read little
 
@@ -34,7 +34,7 @@ criteria goes into the commit message or `--note`, with the sections it needs.
 
 This is for the Developer, DevOps and the Reviewer, and for QA after scenarios. Work may come back to you: stay,
 because you know it, and a new agent would read everything again. After
-`submit` or `return` run `task --as ROLE wait ID` (Bash timeout 600000). It ends with one of these:
+`submit` or `return` run `task --as ROLE wait ID` in the background too. It ends with one of these:
 
 - the task is yours again, with what is new: go on with it;
 - "still waiting": run the same command again at once;
