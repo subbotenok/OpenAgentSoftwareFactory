@@ -41,8 +41,9 @@ If the work may come back to you, stay: you know it, and a new agent would read 
 
 ## The computer is shared
 
-- Give containers limits for processors and memory, and stop every process and container you started, and
-  only those. Every loop that waits has a limit.
+- Give containers limits for processors and memory. Stop what you started, and nothing else: by the number or
+  name you noted at its start (`$!`), never by a search such as `pkill` or `pgrep`, which also finds the same program
+  of other agents. Every loop that waits has a limit.
 - Change nothing outside the repository: no `sudo`, no installation, no push. Send nothing about the project
   or its user to other services.
 - Run independent slow commands side by side, at most three busy ones at a time.
