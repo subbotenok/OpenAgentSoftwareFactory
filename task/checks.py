@@ -54,10 +54,10 @@ def run_command(command, folder, seconds):
     return done.returncode == 0, "\n".join(done.stdout.splitlines()[-SHOWN_LINES:])
 
 
-def commands(folder, settings, test_runs=1):
+def commands(folder, settings, test_runs=1, steps=STEPS):
     """Run the project's checks in order and stop at the first that fails."""
     results = {}
-    for step in STEPS:
+    for step in steps:
         command = settings["commands"].get(step)
         if not command:
             results[step] = "absent"
@@ -94,14 +94,18 @@ def passing(folder):
         return None
 
 
-def facts(item, folder, base, results):
-    """What the Reviewer needn't check again, and what the project's own report found."""
-    settings = project_settings.load()
-    proved = [
+def passed_steps(results, settings):
+    return [
         f"{step} {result}: {settings['proves'].get(step, 'no fault found')}"
         for step, result in results.items()
         if result != "absent"
     ]
+
+
+def facts(item, folder, base, results):
+    """What the Reviewer needn't check again, and what the project's own report found."""
+    settings = project_settings.load()
+    proved = passed_steps(results, settings)
     proved += [
         "every changed file is in the scope, nothing looks like a secret",
         "links and requirement numbers in the changed documents exist",

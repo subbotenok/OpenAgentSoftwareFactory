@@ -72,8 +72,9 @@ def _requirement(number):
 def _facts(facts):
     lines = ["Proved by tools for the submitted commit; don't check it again:"]
     lines += [f"  {fact}" for fact in facts["proved"]]
-    lines += ["Tests that name each criterion (what they prove is for you to judge):"]
-    lines += [f"  {row}" for row in facts["tests"]]
+    if facts["tests"]:
+        lines += ["Tests that name each criterion (what they prove is for you to judge):"]
+        lines += [f"  {row}" for row in facts["tests"]]
     if facts["report"]:
         lines += ["Report of the project's tools, to be judged by you:"]
         lines += [f"  {row}" for row in facts["report"].splitlines()]

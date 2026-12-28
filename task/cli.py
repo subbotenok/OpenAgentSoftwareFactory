@@ -160,7 +160,11 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
         "--note", required=True
     )
     give_back = command("return", "send a task back with findings", work.give_back, "id")
-    give_back.add_argument("--to", choices=("dev", "tdd", "architect", "user"))
+    give_back.add_argument(
+        "--to",
+        choices=("dev", "tdd", "architect", "user"),
+        help="scenarios go back to QA without it",
+    )
     _findings(give_back)
 
     command("submit", "hand in work; runs the checks", work.submit, "id").add_argument("--note")

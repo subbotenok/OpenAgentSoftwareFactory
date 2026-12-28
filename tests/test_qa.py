@@ -1,6 +1,7 @@
 """Verifies section 10 of the design: one QA queue, and nothing falls through the cracks."""
 
 import subprocess
+from pathlib import Path
 
 import pytest
 from conftest import COMMAND, git, write
@@ -61,6 +62,20 @@ def test_written_scenarios_join_the_group(started):
     assert f"qa/scenarios/{entry}.md" in git(
         started.root, "ls-tree", "-r", "--name-only", "group/log"
     )
+
+
+def test_scenario_scripts_are_linted_before_review(started):
+    entry = started.entry("scenarios")
+    started.do("qa", "claim", entry)
+    folder = started.worktree(entry)
+    settings = Path(started.root, "factory.toml")
+    text = settings.read_text()
+    settings.write_text(text.replace("[commands]", '[commands]\nlint = "echo unused; false"'))
+    write(folder, {"qa/scenarios/log.sh": SCRIPT.format(started.the_task)})
+    assert "unused" in started.refuse("qa", "submit", entry)
+    settings.write_text(text.replace("[commands]", '[commands]\nlint = "true"'))
+    started.do("qa", "submit", entry)
+    assert "lint passed" in started.do("reviewer", "show", entry)
 
 
 def test_scenario_scripts_are_reviewed_like_other_code(started):

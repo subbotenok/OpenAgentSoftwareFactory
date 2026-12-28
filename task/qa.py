@@ -193,12 +193,19 @@ def submit(entry, args):
         if missing := _uncovered(members, repo.head(cwd=folder)):
             raise Refused(f"no scenario names: {', '.join(missing)}")
     commit = repo.head(cwd=folder)
-    records = store.record(entry, args.role, "submitted", commit=commit, note=args.note)
-    if all(path.endswith(TEXT_ONLY) for path in files):
+    only_text = all(path.endswith(TEXT_ONLY) for path in files)
+    found = (
+        checks.commands(folder, settings.load(), steps=("format", "lint")) if not only_text else {}
+    )
+    records = store.record(
+        entry, args.role, "submitted", commit=commit, note=args.note, checks=found
+    )
+    if only_text:
         if problem := checks.join(folder, target):
             raise Refused(problem)
         return finish(entry, records)
-    store.change(entry, "Ready for Review", submitted=commit, records=records)
+    facts = {"proved": checks.passed_steps(found, settings.load()), "tests": [], "report": ""}
+    store.change(entry, "Ready for Review", submitted=commit, facts=facts, records=records)
     return f"{entry.id} has scripts, so it is ready for review"
 
 
