@@ -11,6 +11,7 @@ from task import (
     planning,
     release,
     repo,
+    running,
     sprint,
     store,
     views,
@@ -145,6 +146,21 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
         "main: until an agent can be started",
         waiting.wait,
     ).add_argument("id", nargs="?")
+    scenarios = command(
+        "run",
+        "run scenarios whose blocks ```sh are followed by ```expect; prints only failures "
+        "and what is left to do by hand",
+        running.run,
+    )
+    scenarios.add_argument("paths", nargs="*", metavar="FILE")
+    scenarios.add_argument(
+        "--for",
+        dest="entry",
+        metavar="ID",
+        help="all of this QA entry; keeps what they print as proof",
+    )
+    scenarios.add_argument("--jobs", type=int, default=2)
+    scenarios.add_argument("--seconds", type=int, default=300, help="limit for each scenario")
     command("next", "what can be taken now, for all roles, the most urgent first", work.ready)
     command("holds", "tasks on hold, and what they wait for", holds.listing)
     command("board", "all open tasks by status", views.board)

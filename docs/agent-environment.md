@@ -561,7 +561,9 @@ the simpler first step.
 6. Release the environment.
 
 Scenarios live in the project, name the requirements they cover, and are written from the requirements,
-not from the code, so they do not repeat the code's mistakes. Scenarios that can be automated are. Such
+not from the code, so they do not repeat the code's mistakes. What a shell can do and compare is written as
+commands with their expected output. `task run` carries these out, each in a copy of its own, and prints only the
+failures and what is left to do by hand, so that no agent translates the same scenario into commands again. Longer
 scripts are code, so they pass static analysis and the Reviewer like any other.
 
 ## 11. Branches and releases
@@ -805,6 +807,7 @@ at every submission.
 | `task propose` | everyone | Record something noticed, as a Draft for you and the Main Agent |
 | `task next`, `task show`, `task holds` | everyone | Read the queue, one task, or the holds |
 | `task read` | everyone | Print the outline of a document, one section, a requirement, or the sections that contain some words |
+| `task run` | everyone | Run scenarios and print the failures and what is left for a person or an agent |
 | `task wait` | Developer, DevOps, Reviewer, QA; Main Agent | Stay until the own task comes back (section 7); the Main Agent waits until an agent can be started |
 | `task correct` | Main Agent, Architect | Add a correction or a dependency to a routed task, replace one of its criteria, or send it back to TDD for that |
 | `task correct --scope` | working roles too | Add a file that the work turned out to need; the Reviewer sees it |

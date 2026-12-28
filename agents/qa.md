@@ -31,7 +31,15 @@ Expected: the second computer says who is writing, and its mark is not stored.
   they can happen here.
 - Give exact input and a result two people would judge alike. Ask of each: what would I see if it were broken?
   If the same, it proves nothing.
-- Automate what is repeated often; a script is code (rules: skill `code-rules`) and gets a review.
+- Whatever a shell can do and compare is **runnable**, because every test repeats it: a block `` ```sh `` with the
+  commands, then a block `` ```expect `` with exactly what they print. In it `...` stands for any text, or alone on
+  a line for any lines. A block that ends with an error fails, so end with `echo "exit $?"` where one is expected.
+  Each scenario runs in a new copy of the last commit, all its blocks in one shell; a line `Setup: PATH.sh` names
+  common functions. Print the few lines that decide, not whole logs. What needs eyes or a person is a scenario of
+  its own, in words.
+- Write the expected output from the criterion before anything runs, never by copying what the program printed.
+- `task run FILE...` tries them. Before the code exists they fail; check then that they fail for this reason.
+- A longer script is code (rules: skill `code-rules`) and gets a review.
 
 Commit, `task --as qa submit ID`, and wait if it goes to review.
 
@@ -40,8 +48,10 @@ Commit, `task --as qa submit ID`, and wait if it goes to review.
 1. `docs/testing.md` says how to deploy; read the sections for what this group changes. If it names an
    environment, take it: `task --as qa env take NAME --for ID`. Deploy from the folder that `claim` printed. A broken
    environment is no failed test: `unclaim ID --note "…"` and propose its repair.
-2. Run the group's scenarios and those near the change; for a regression test all, and each success criterion of the
-   epic. The project's checks have run already; don't repeat them.
+2. In the folder that `claim` printed, `task run --for ID` keeps the proof and runs the runnable scenarios of the group, for a
+   regression test all of them, prints only failures and names those left for you. Carry these out, and those near the
+   change; for a regression test also each success criterion of the epic. The project's checks have run already; don't
+   repeat them, nor what `task run` has passed.
 3. For each scenario note what you did, expected and saw, and keep the proof in `.worktrees/proof/ID/` of the main
    folder. If something fails, repeat it once and find the smallest way to show it.
 4. A scenario that is wrong is corrected and committed; then `unclaim` and `claim` again, because the tested commit

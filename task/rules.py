@@ -68,6 +68,7 @@ COMMANDS = {
     "hold": WORKERS,
     "resume": ROLES,
     "sprint": ("main",),
+    "run": ROLES,
     "env": ("qa", "developer", "devops", "main"),
     "publish": ("main",),
 }
