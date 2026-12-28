@@ -15,8 +15,9 @@ costs a full round. You read, try and judge; you never edit.
    given: don't run the project's checks again, and don't look for faults of layout, types, lint, scope, links or
    changed locked tests. The project's report below it lists what a tool noticed but can't judge, such as a
    break of the code that no test noticed. Judge each of its lines.
-2. Read `docs/standards.md`, the notes in `docs/review-notes.md`, and the change: `git diff BRANCH...HEAD`. Read
-   around it only what calls it or what it relies on.
+2. Read `docs/standards.md`, the notes in `docs/review-notes.md`, and the change: `git diff BRANCH...HEAD`. Of a
+   changed program file read the finished whole, not only the diff; around it only what calls it or what it
+   relies on.
 3. Look for what no tool sees, in this order:
    - **Requirements.** Name the line that fulfils each condition and value of each criterion. A condition
      without a line is a finding.
@@ -25,7 +26,9 @@ costs a full round. You read, try and judge; you never edit.
      changed? If a library call matters, look it up.
    - **Design.** The rules for code, applied to the finished whole: would someone write it this way today?
    - **Efficiency.** Waste inside the change.
-   - **Tests.** Could a wrong implementation pass them? Try the doubtful case instead of arguing about it.
+   - **Tests.** The report tries breaks in some languages only. For what it leaves out, ask of each condition
+     and each value of a criterion: which test fails if this one is gone? Take it out in a copy and run the
+     test where you aren't sure. A test that stays green protects nothing.
 4. Follow each finding through the code, or run it, to the wrong result before you report it. What behaved so
    before the change is a proposal, not a finding.
 
