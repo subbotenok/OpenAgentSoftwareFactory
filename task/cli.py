@@ -20,7 +20,7 @@ from task import (
 )
 from task.rules import COMMANDS, READING, ROLES, WORKERS, Refused
 
-WITHOUT_TASKS = ("init", "read")  # they work without the tracker
+WITHOUT_TASKS = ("init", "read", "run")  # they work without the tracker
 
 
 def init(_items, args):

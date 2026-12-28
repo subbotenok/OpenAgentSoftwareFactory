@@ -1,6 +1,6 @@
 """Scenarios that run by themselves."""
 
-from conftest import write
+from conftest import git, write
 
 from task import running
 
@@ -53,3 +53,10 @@ def test_dots_stand_for_text_or_lines():
     assert running.matches("x (...)", ["x (1.5)"])
     assert not running.matches("a", ["a", "b"])
     assert not running.matches("x (1.5)", ["x (125)"])
+
+
+def test_files_run_in_a_copy_without_the_tracker(started, tmp_path, monkeypatch):
+    write(started.root, {"qa/scenarios/one.md": "```sh\necho 1\n```\n\n```expect\n1\n```\n"})
+    git(tmp_path, "clone", "-q", started.root, "copy")
+    monkeypatch.chdir(tmp_path / "copy")
+    assert "1 of 1" in started.do("qa", "run", "qa/scenarios/one.md")

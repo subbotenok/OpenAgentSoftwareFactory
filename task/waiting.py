@@ -12,7 +12,7 @@ from task import repo, settings, store, views, work
 from task.planning import find
 from task.rules import QUEUES, Refused
 
-ONE_WAIT = 240  # seconds
+ONE_WAIT = 170  # seconds; after 180 Claude Code moves a command to the background
 PAUSE = 5
 STILL_THERE = 330  # an agent between two waits still counts as waiting
 OFFERS = "task-offered.json"

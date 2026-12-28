@@ -296,7 +296,7 @@ In the first sprints a second round by the same agent cost 19,000 to 124,000 uni
 new input token), a complete new review 225,000 to 445,000. But an agent's cached context lasts only five
 minutes after its last step.
 
-- After `submit` or `return` an agent runs `task wait`. One wait lasts four minutes, costs a tenth of the
+- After `submit` or `return` an agent runs `task wait`. One wait lasts almost three minutes, costs a tenth of the
   context's price and keeps the cache. When the task comes back, `wait` claims it and prints only what is new.
 - Fifty minutes of waiting cost as much as writing the context into the cache once more, so the limit is a
   little below that (`wait_minutes`). After it, or as soon as nothing more can come back, the agent is released.

@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
 
-from task import checks, qa, repo, settings
+from task import checks, qa, repo, settings, store
 from task.planning import find
 from task.rules import Refused
 
@@ -40,9 +40,9 @@ class Place(NamedTuple):
     seconds: int
 
 
-def run(items, args):
+def run(_items, args):
     folder = repo.git("rev-parse", "--show-toplevel", cwd=args.folder)
-    paths = _chosen(items, args, Path(folder, settings.load()["paths"]["scenarios"]))
+    paths = _chosen(args, Path(folder, settings.load()["paths"]["scenarios"]))
     if not paths:
         raise Refused("no scenario to run: name files, or the entry with --for")
     plans = {path: steps(path.read_text()) for path in paths}
@@ -62,7 +62,7 @@ def run(items, args):
     return "\n".join(lines)
 
 
-def _chosen(items, args, place):
+def _chosen(args, place):
     if args.paths:
         paths = [Path(args.folder, path) for path in args.paths]
         if absent := [str(path) for path in paths if not path.is_file()]:
@@ -70,6 +70,7 @@ def _chosen(items, args, place):
         return paths
     if not args.entry:
         return []
+    items = store.load()  # files alone can be run in a copy without the tracker
     entry = find(items, args.entry)
     files = {path: path.read_text() for path in sorted(place.glob("**/*.md"))}
     texts = {path: text for path, text in files.items() if "\nCovers: " in text}
