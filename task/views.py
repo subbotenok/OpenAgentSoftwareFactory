@@ -216,10 +216,10 @@ def about():
     return (Path(__file__).parents[1] / "NOTICE").read_text().strip()
 
 
-def instructions(_items, args):
+def instructions(role):
     """What the plugin gives an agent of a role, for sessions that run without the plugin."""
     home = Path(__file__).parents[1]
-    texts = [(home / "agents" / f"{args.of}.md").read_text()]
+    texts = [(home / "agents" / f"{role}.md").read_text()]
     head = texts[0].split("---")[1]
     skills = re.findall(r"^  - ([\w-]+)$", head, re.MULTILINE)
     texts += [(home / "skills" / name / "SKILL.md").read_text() for name in skills]

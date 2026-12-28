@@ -19,7 +19,7 @@ from task import (
 )
 from task.rules import COMMANDS, READING, ROLES, WORKERS, Refused
 
-WITHOUT_TASKS = ("init", "read", "instructions")  # they work without the tracker
+WITHOUT_TASKS = ("init", "read")  # they work without the tracker
 
 
 def init(_items, args):
@@ -61,7 +61,7 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     parser.add_argument("--as", dest="role", choices=ROLES, default=os.environ.get("TASK_ROLE"))
     commands = parser.add_subparsers(dest="command", required=True)
 
-    def command(name, purpose, action, *positional):
+    def command(name, purpose, action=None, *positional):
         added = commands.add_parser(name, help=purpose, description=purpose)
         added.set_defaults(action=action)
         for argument in positional:
@@ -152,7 +152,6 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     command(
         "instructions",
         "what the plugin tells an agent of this role, for a session without the plugin",
-        views.instructions,
     ).add_argument("of", choices=WORKERS)
     command("about", "licence and origin of this program", views.about)
 
@@ -207,8 +206,8 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
 
 def main(argv):
     args = _parser().parse_args(argv)
-    if args.command == "about":  # has to work anywhere
-        print(views.about())
+    if args.command in ("about", "instructions"):  # they work anywhere
+        print(views.about() if args.command == "about" else views.instructions(args.of))
         return 0
     try:
         args.folder = Path.cwd()
