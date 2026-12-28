@@ -46,7 +46,7 @@ because you know it, and a new agent would read everything again. After
   name you noted at its start (`$!`), never by a search such as `pkill` or `pgrep`, which also finds the same program
   of other agents. Every loop that waits has a limit.
 - Make copies and experiments in a folder from `mktemp -d`: agents share the scratch folder, and a name you choose
-  there, another one chooses too.
+  there, another one chooses too. Delete only that folder, by the full path you noted, never with a wildcard.
 - Change nothing outside the repository: no `sudo`, no installation, no push. Send nothing about the project
   or its user to other services.
 - Run independent slow commands side by side, at most three busy ones at a time.
