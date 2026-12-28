@@ -84,7 +84,8 @@ def correct(items, args):
     item = find(items, args.id)
     if item.status in (*BEFORE_ROUTING, *CLOSED):
         raise Refused(f"{item.id} is {item.status}; only routed, open tasks are corrected")
-    store.change(item, records=store.record(item, args.role, "corrected", note=args.note))
+    records = store.record(item, args.role, "corrected", note=args.note)
+    store.change(item, records=records, scope=[*item.meta.get("scope", []), *args.scope])
     store.depend(item, args.depends)
     return f"{item.id} corrected; its status is still {item.status}"
 

@@ -55,6 +55,12 @@ def test_a_file_outside_the_scope_is_refused(project, claimed):
     assert "docs/extra.md" in project.refuse("developer", "submit", claimed)
 
 
+def test_a_correction_widens_the_scope(project, claimed):
+    write(project.worktree(claimed), GOOD | {"docs/extra.md": "x\n"})
+    project.do("main", "correct", claimed, "--note", "needs its page", "--scope", "docs/extra.md")
+    project.do("developer", "submit", claimed)
+
+
 def test_scope_does_not_match_a_similar_name(project, claimed):
     write(project.worktree(claimed), GOOD | {"src2/log.sh": "true\n"})
     assert "src2/log.sh" in project.refuse("developer", "submit", claimed)
