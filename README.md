@@ -1,4 +1,4 @@
-# OpenAgenticSoftwareFactory
+# OpenAgentSoftwareFactory (OASF)
 
 An open environment in which AI agents build software, from the first idea to a tested release. You decide
 what is built and released. Agents analyse, write tests, implement, review and test it in small tasks.
@@ -15,8 +15,9 @@ what is built and released. Agents analyse, write tests, implement, review and t
 - **For any language or technology.** A project names its own commands and rules.
 - **It improves by measurement.** Changes to the agents are adopted only if a comparison shows a gain.
 
-**Status: early.** The `task` command is tested. The agents and skills are written, and one small
-task has gone through all roles but DevOps. The plugin as a whole hasn't been run in Claude Code yet.
+**Status: early.** Two sprints of a real project, FreeBallroomComp, have gone through all roles with the `task`
+command and the role instructions. The plugin as a whole, with its hook, hasn't been run in Claude Code yet: in
+both sprints the agents got their instructions as files.
 
 ## Requirements
 
@@ -27,9 +28,9 @@ tasks, is installed by the setup.
 ## Installation
 
 ```sh
-git clone REPOSITORY OpenAgenticSoftwareFactory
+git clone https://github.com/subbotenok/OpenAgentSoftwareFactory.git
 cd YOUR_PROJECT
-claude --plugin-dir PATH/TO/OpenAgenticSoftwareFactory
+claude --plugin-dir PATH/TO/OpenAgentSoftwareFactory
 ```
 
 Start every session in the project this way; without `--plugin-dir` there are no agents, no `task` and no
@@ -68,7 +69,7 @@ Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
   under the same licence.
 - You may sell copies. The notice that names this project, and says that it is free of charge, must stay.
 - **What you build with it is yours**, under any licence. We ask you to write "Built with
-  OpenAgenticSoftwareFactory" in its README, and `task publish` checks this. It is a request and a check, not a
+  OpenAgentSoftwareFactory" in its README, and `task publish` checks this. It is a request and a check, not a
   condition of the licence: the AGPL doesn't extend to a program's output.
 - The files in `templates/` are under the [MIT License](templates/LICENSE), because they become part of your
   project.

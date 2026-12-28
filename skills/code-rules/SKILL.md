@@ -1,6 +1,6 @@
 ---
 name: code-rules
-description: The rules for all code in a project run by OpenAgenticSoftwareFactory - simplicity, reworking instead of patching, one way to do each thing, code that can be found with grep, and comments that name requirements. Use it whenever you write, change or review code or tests in such a project, even for a small fix.
+description: The rules for all code in a project run by OpenAgentSoftwareFactory - simplicity, reworking instead of patching, one way to do each thing, code that can be found with grep, and comments that name requirements. Use it whenever you write, change or review code or tests in such a project, even for a small fix.
 ---
 
 # Rules for all code

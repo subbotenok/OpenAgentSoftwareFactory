@@ -1,5 +1,5 @@
-OpenAgenticSoftwareFactory
-Copyright (C) 2026 the OpenAgenticSoftwareFactory contributors
+OpenAgentSoftwareFactory
+Copyright (C) 2026 the OpenAgentSoftwareFactory contributors
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU
 Affero General Public License as published by the Free Software Foundation, either version 3 of the
@@ -10,8 +10,8 @@ ADDITIONAL TERMS UNDER SECTION 7(b) OF THE LICENSE
 Every copy and every modified version, whether given away or sold, must keep this legal notice and
 author attribution, in the source and in the legal notices the program shows (`task about`):
 
-    Based on OpenAgenticSoftwareFactory, which is free of charge, with its full source code, at
-    the project's repository.
+    Based on OpenAgentSoftwareFactory, which is free of charge, with its full source code, at
+    https://github.com/subbotenok/OpenAgentSoftwareFactory
 
 WHAT IS NOT PART OF THE PROGRAM
 
@@ -20,4 +20,4 @@ WHAT IS NOT PART OF THE PROGRAM
 - What the program helps to create belongs to its creators, and the License sets no conditions on it.
   We ask every such project to say so in its README, and the program checks this before a release:
 
-      Built with OpenAgenticSoftwareFactory
+      Built with OpenAgentSoftwareFactory

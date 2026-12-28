@@ -1,6 +1,6 @@
 # Standards
 
-The rules for all code come with OpenAgenticSoftwareFactory. This file adds what is particular to this
+The rules for all code come with OpenAgentSoftwareFactory. This file adds what is particular to this
 project.
 
 ## Glossary

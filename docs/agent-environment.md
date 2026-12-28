@@ -1,4 +1,4 @@
-# OpenAgenticSoftwareFactory: the design
+# OpenAgentSoftwareFactory: the design
 
 Status: **fourth draft**, 2026-12-28. The `task` command, the roles, the skills, the hook and the project setup
 exist. Section 17 lists what is decided, and section 18 what has been tried and what has not.
@@ -837,15 +837,16 @@ get around them on purpose.
 | Simplicity | Comes before extensibility. Patches layered on faulty code are returned |
 | Code | Uniform, easy to find with `grep`, and it names the requirement it implements |
 | QA work | One queue for everything, whoever it comes from. No QA architect (section 10) |
-| Name | OpenAgenticSoftwareFactory |
+| Name | OpenAgentSoftwareFactory, short OASF |
 | Licence | Free, also for commercial use. Changed versions stay open. Products name the factory. Paid copies name the free version |
 | Sprints | You confirm each goal. Development waits until you have tried the increment, planning goes on |
 | Changes to the agents | You adopt them, from a short summary of the comparison |
 | Publication | On GitHub, under a GPL-like licence, independent of any technology |
 
 **Name.** Replacing "Free" with "Open" in the earlier proposal would have given "OpenAISoftwareFactory", which
-reads as a product of OpenAI. "OpenAgenticSoftwareFactory" keeps the words people search for. On 2026-12-27
-GitHub, PyPI and npm had nothing of this name. Trademark registers and domains were not checked.
+reads as a product of OpenAI. The first choice was "OpenAgenticSoftwareFactory"; on 2026-12-28 you preferred
+"OpenAgentSoftwareFactory", short OASF, because it sounds better. Whether others use this name, a trademark or a
+domain like it was not checked.
 
 **Licence: AGPL-3.0-or-later, with a notice under its section 7(b).** This is how it meets each wish:
 

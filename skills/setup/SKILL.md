@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Prepares a project, new or existing, to be built by OpenAgenticSoftwareFactory - installs the tools, asks what the project needs, and writes its settings, standards, numbered requirements and test environments. Use it when the user wants to start a project with the factory, add the factory to a repository, or when `task` says that something is not set up.
+description: Prepares a project, new or existing, to be built by OpenAgentSoftwareFactory - installs the tools, asks what the project needs, and writes its settings, standards, numbered requirements and test environments. Use it when the user wants to start a project with the factory, add the factory to a repository, or when `task` says that something is not set up.
 ---
 
 # Setting up a project
@@ -49,7 +49,7 @@ doesn't need.
 - `docs/review-notes.md`: starts almost empty.
 - `CLAUDE.md`: short. What the project is, where the documents are, the language for reports, and that work goes
   through `task`. Subagents read it too.
-- `README.md` says `Built with OpenAgenticSoftwareFactory`. The factory's authors ask for this, and
+- `README.md` says `Built with OpenAgentSoftwareFactory`. The factory's authors ask for this, and
   `task publish` checks it.
 
 Agents in the background ask for permission in the user's window, so propose rules for the project's

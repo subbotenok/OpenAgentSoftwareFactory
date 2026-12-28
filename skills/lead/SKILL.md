@@ -1,6 +1,6 @@
 ---
 name: lead
-description: How the Main Agent leads a project built by OpenAgenticSoftwareFactory - planning epics and sprints with the user, starting the architect, TDD, developer, DevOps, reviewer and QA agents, watching the tasks, showing the result and evaluating the sprint. Use it whenever the user talks about what to build next, asks to start, continue or check work, reports a problem with the product, or asks how the project stands, in any repository that has a factory.toml.
+description: How the Main Agent leads a project built by OpenAgentSoftwareFactory - planning epics and sprints with the user, starting the architect, TDD, developer, DevOps, reviewer and QA agents, watching the tasks, showing the result and evaluating the sprint. Use it whenever the user talks about what to build next, asks to start, continue or check work, reports a problem with the product, or asks how the project stands, in any repository that has a factory.toml.
 ---
 
 # Leading the project

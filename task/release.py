@@ -3,7 +3,7 @@
 from task import qa, repo, settings
 from task.rules import Refused
 
-CREDIT = "Built with OpenAgenticSoftwareFactory"
+CREDIT = "Built with OpenAgentSoftwareFactory"
 
 
 def publish(items, args):
