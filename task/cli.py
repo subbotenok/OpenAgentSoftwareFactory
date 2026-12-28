@@ -77,6 +77,9 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     correct.add_argument(
         "--scope", action="append", default=[], metavar="PATH", help="one more file or folder"
     )
+    correct.add_argument(
+        "--ac", action="append", default=[], nargs=2, metavar=("AC-N", "TEXT"), help="replace AC-N"
+    )
     propose = command(
         "propose", "note something outside your task as a Draft", planning.propose, "title"
     )

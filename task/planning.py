@@ -80,12 +80,18 @@ def edit(items, args):
 
 
 def correct(items, args):
-    """A routed task keeps its criteria, but what is learned later has to reach the next agent."""
+    """What is learned after routing reaches the next agent. A new criterion replaces the old one,
+    whose text goes into the record, so that nobody works by an outdated one."""
     item = find(items, args.id)
     if item.status in (*BEFORE_ROUTING, *CLOSED):
         raise Refused(f"{item.id} is {item.status}; only routed, open tasks are corrected")
-    records = store.record(item, args.role, "corrected", note=args.note)
-    store.change(item, records=records, scope=[*item.meta.get("scope", []), *args.scope])
+    criteria, note = list(item.meta.get("criteria", [])), args.note
+    for name, text in args.ac:
+        note += f"\n{name} was: {_criterion(item, name)}"
+        criteria[int(name.removeprefix("AC-")) - 1] = text
+    records = store.record(item, args.role, "corrected", note=note)
+    scope = [*item.meta.get("scope", []), *args.scope]
+    store.change(item, records=records, scope=scope, criteria=criteria)
     store.depend(item, args.depends)
     return f"{item.id} corrected; its status is still {item.status}"
 

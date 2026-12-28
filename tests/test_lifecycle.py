@@ -110,6 +110,16 @@ def test_a_correction_reaches_a_routed_task(started):
     assert first in started.refuse("developer", "claim", task)
 
 
+def test_a_correction_replaces_a_criterion(started):
+    task = started.the_task
+    started.do("main", "correct", task, "--note", "English only", "--ac", "AC-1", "It says so")
+    shown = started.do("developer", "show", task)
+    assert "AC-1: It says so" in shown
+    assert "AC-1 was: works" in shown
+    refusal = started.refuse("main", "correct", task, "--note", "x", "--ac", "AC-9", "y")
+    assert "AC-9" in refusal
+
+
 def test_only_open_routed_tasks_are_corrected(project):
     new = project.task(project.epic())
     assert "TODO" in project.refuse("main", "correct", new, "--note", "too early")
