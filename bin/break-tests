@@ -26,6 +26,7 @@ SWAPS = {
     ast.Lt: "<=", ast.LtE: "<", ast.Gt: ">=", ast.GtE: ">", ast.Eq: "!=", ast.NotEq: "==",
     ast.In: "not in", ast.NotIn: "in", ast.Is: "is not", ast.IsNot: "is",
 }  # fmt: skip
+QUICK = 3  # seconds; test files above this only try what the quick ones missed
 SMALL = 100  # greater numbers are mostly limits, which are doubled instead of raised by one
 
 
@@ -140,7 +141,7 @@ def main():
     parser.add_argument("--most", type=int, default=60, help="breaks to try")
     parser.add_argument("--seconds", type=int, default=60, help="time for all of them")
     parser.add_argument(
-        "--slow", type=int, default=5, help="seconds; slower test files are left out"
+        "--slow", type=int, default=30, help="seconds; slower test files are left out"
     )
     given = parser.parse_args()
     os.chdir(git("rev-parse", "--show-toplevel").strip())
@@ -165,14 +166,9 @@ def main():
             times = dict(
                 zip(files, pool.map(lambda f: _time(f, given, copies), files), strict=True)
             )
-            commands = {
-                path: given.run.replace("{tests}", " ".join(quick))
-                for path, names in tests.items()
-                if (quick := [name for name in names if times[name]])
-            }
-            limit = 5 + 2 * sum(filter(None, times.values()))
+            commands = {path: _stages(names, times, given.run) for path, names in tests.items()}
             ends = time.monotonic() + given.seconds
-            results = list(pool.map(lambda b: _try(b, commands, copies, ends, limit), chosen))
+            results = list(pool.map(lambda b: _try(b, commands, copies, ends), chosen))
     _report(chosen, results, len(found))
     if slow := [name for name in files if not times[name]]:
         print(f"  left out, slower than {given.slow} s or failing alone: {', '.join(slow)}")
@@ -196,20 +192,34 @@ def _copy(folder):
     return folder
 
 
-def _try(each, commands, copies, ends, seconds):
+def _stages(names, times, command):
+    """(command, time limit) for the quick test files together, then for each slower one."""
+    quick = [name for name in names if times[name] and times[name] <= QUICK]
+    slow = sorted((name for name in names if (times[name] or 0) > QUICK), key=times.get)
+    stages = [quick, *([name] for name in slow)]
+    return [
+        (command.replace("{tests}", " ".join(stage)), 5 + 2 * sum(times[name] for name in stage))
+        for stage in stages
+        if stage
+    ]
+
+
+def _try(each, commands, copies, ends):
     path, _, _, _, broken = each
-    if path not in commands:
-        return "no test names the module"
+    if not commands[path]:
+        return "no test"
     folder = copies.get()
+    whole = (folder / path).read_text()
+    (folder / path).write_text(broken)
     try:
-        if time.monotonic() > ends:
-            return "not tried"
-        whole = (folder / path).read_text()
-        (folder / path).write_text(broken)
-        noticed = run(commands[path], folder, seconds)
-        (folder / path).write_text(whole)
-        return "noticed" if noticed else "missed"
+        for command, limit in commands[path]:
+            if time.monotonic() > ends:
+                return "not tried"
+            if run(command, folder, limit):
+                return "noticed"
+        return "missed"
     finally:
+        (folder / path).write_text(whole)
         copies.put(folder)
 
 
@@ -222,7 +232,7 @@ def _report(chosen, results, possible):
     for (path, line, old, new, _), result in sorted(zip(chosen, results, strict=True)):
         if result == "missed":
             print(f"  not noticed: {path}:{line}  {old[:70]}  ->  {new[:70]}")
-    untested = {each[0] for each, r in zip(chosen, results, strict=True) if r.startswith("no test")}
+    untested = {each[0] for each, r in zip(chosen, results, strict=True) if r == "no test"}
     for path in sorted(untested):
         print(f"  no test names {path}")
 
