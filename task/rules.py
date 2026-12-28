@@ -45,6 +45,7 @@ COMMANDS = {
     "init": ("main",),
     "add": ("main", "architect", "qa"),
     "edit": ("main", "architect"),
+    "correct": ("main", "architect"),
     "propose": ROLES,
     "approve": ("main",),
     "answer": ("main",),

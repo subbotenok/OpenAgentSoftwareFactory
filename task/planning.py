@@ -3,7 +3,7 @@
 import re
 
 from task import qa, repo, settings, store
-from task.rules import CLOSED, Refused
+from task.rules import BEFORE_ROUTING, CLOSED, Refused
 
 LANES = {"dev": "Ready for Dev", "devops": "Ready for DevOps"}
 FIELDS = ("goal", "criteria", "requirements", "scope", "out", "links", "group", "complex")
@@ -77,6 +77,16 @@ def edit(items, args):
     if args.group:
         qa.settle(item)  # the group it leaves may be empty now
     return f"{item.id} changed"
+
+
+def correct(items, args):
+    """A routed task keeps its criteria, but what is learned later has to reach the next agent."""
+    item = find(items, args.id)
+    if item.status in (*BEFORE_ROUTING, *CLOSED):
+        raise Refused(f"{item.id} is {item.status}; only routed, open tasks are corrected")
+    store.change(item, records=store.record(item, args.role, "corrected", note=args.note))
+    store.depend(item, args.depends)
+    return f"{item.id} corrected; its status is still {item.status}"
 
 
 def approve(items, args):

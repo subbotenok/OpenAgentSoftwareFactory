@@ -66,6 +66,14 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
             "id",
         )
     )
+    correct = command(
+        "correct",
+        "tell the next agents what changed after a task was routed",
+        planning.correct,
+        "id",
+    )
+    correct.add_argument("--note", required=True)
+    correct.add_argument("--depends", action="append", default=[], metavar="ID")
     propose = command(
         "propose", "note something outside your task as a Draft", planning.propose, "title"
     )

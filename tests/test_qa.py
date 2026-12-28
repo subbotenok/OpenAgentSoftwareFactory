@@ -143,7 +143,8 @@ def test_a_group_is_tested_together_with_develop(reviewed):
     reviewed.do("qa", "claim", second.split()[0])
     reviewed.do("qa", "pass", first.split()[0])
     # The second group was tested without the first one, so that test no longer counts.
-    assert "again" in reviewed.do("qa", "pass", second.split()[0])
+    assert "test again" in reviewed.refuse("qa", "pass", second.split()[0])
+    assert reviewed.status(second.split()[0]) == "Ready for QA"
     reviewed.do("qa", "claim", second.split()[0])
     reviewed.do("qa", "pass", second.split()[0])
     assert {f"src/{reviewed.the_task}.sh", f"src/{other}.sh"} <= set(in_develop(reviewed))
@@ -154,9 +155,28 @@ def test_a_conflict_with_develop_cannot_pass(reviewed):
     git(reviewed.root, "checkout", "-q", "develop")
     write(reviewed.root, {f"src/{reviewed.the_task}.sh": "false\n"})
     entry = reviewed.entry("test")
-    assert f"src/{reviewed.the_task}.sh" in reviewed.do("qa", "claim", entry)
+    assert f"src/{reviewed.the_task}.sh" in reviewed.refuse("qa", "claim", entry)
+    assert reviewed.status(entry) == "Ready for QA"
+    assert reviewed.status(reviewed.the_task) == "Ready for QA"
     reviewed.refuse("qa", "pass", entry)
-    reviewed.do("qa", "return", reviewed.the_task, "--to", "dev", "--blocking", "conflict")
+
+
+@pytest.mark.parametrize("sound", [True, False])
+def test_a_conflict_settled_by_hand_is_checked_before_the_test(reviewed, sound):
+    reviewed.scenarios_written(reviewed.the_task)
+    write(reviewed.root, {f"src/{reviewed.the_task}.sh": "false\n"})
+    entry = reviewed.entry("test")
+    reviewed.refuse("qa", "claim", entry)
+    place = reviewed.worktree(entry)
+    subprocess.run(["git", "merge", "-q", "develop"], cwd=place, check=False, capture_output=True)
+    settled = {f"src/{reviewed.the_task}.sh": "true\n"}
+    write(place, settled if sound else settled | {"tests/test_joined.sh": "echo broken; false\n"})
+    said = reviewed.do("qa", "claim", entry)
+    if sound:
+        reviewed.do("qa", "pass", entry)
+    else:
+        assert "broken" in said
+        reviewed.refuse("qa", "pass", entry)
 
 
 def test_a_finished_group_takes_no_more_tasks(reviewed, in_qa):

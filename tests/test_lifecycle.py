@@ -101,6 +101,20 @@ def test_the_task_changes_only_before_it_is_routed(started):
     started.refuse("main", "edit", new, "--ac", "one more")
 
 
+def test_a_correction_reaches_a_routed_task(started):
+    task, epic = started.the_task, started.the_epic
+    first = started.routed(epic, "First", group="other")
+    started.do("main", "correct", task, "--note", "the file is called log.sh", "--depends", first)
+    shown = started.do("developer", "show", task)
+    assert "the file is called log.sh" in shown
+    assert first in started.refuse("developer", "claim", task)
+
+
+def test_only_open_routed_tasks_are_corrected(project):
+    new = project.task(project.epic())
+    assert "TODO" in project.refuse("main", "correct", new, "--note", "too early")
+
+
 def test_unclaim_puts_the_task_back_with_a_note(project):
     new = project.routed(project.epic(), to="devops")
     project.do("devops", "claim", new)

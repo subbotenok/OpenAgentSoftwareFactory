@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+import sys
 from fnmatch import fnmatch
 
 from task import repo
@@ -61,6 +62,7 @@ def commands(folder, settings):
         if not command:
             results[step] = "absent"
             continue
+        print(f"running {step}: {command}", file=sys.stderr, flush=True)  # it may take minutes
         passed, output = run_command(command, folder, settings["limits"]["check_seconds"])
         if not passed:
             raise Refused(f"{step} failed: {command}\n{output}")
@@ -155,11 +157,15 @@ def bring_in(folder, other):
     before = repo.head(cwd=folder)
     if files := repo.merge(folder, other):
         return f"conflict with {other}, merge it into your branch: {', '.join(files)}"
-    if repo.head(cwd=folder) != before:
-        try:
-            commands(folder, project_settings.load())
-        except Refused as failure:
-            return f"together with {other}: {failure}"
+    return together(folder, other) if repo.head(cwd=folder) != before else None
+
+
+def together(folder, other):
+    """Run the checks on work that was joined with another branch. Returns what went wrong."""
+    try:
+        commands(folder, project_settings.load())
+    except Refused as failure:
+        return f"together with {other}: {failure}"
     return None
 
 

@@ -52,7 +52,7 @@ def claim(items, args):
     if role == "architect":
         return f"{item.id} is yours"
     if qa.kind(item) and not qa.is_scenario_work(item):
-        return qa.start(items, find(store.load(), item.id))
+        return qa.start(store.load(), item.id)
     target = repo.target(item)
     place = repo.worktree(item.id, f"task/{item.id}", target)
     said = f"{item.id} is yours; work in {place}, compare with {target}"

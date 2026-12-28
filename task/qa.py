@@ -134,8 +134,9 @@ def _waits(others, what=""):
     ]
 
 
-def start(items, entry):
+def start(items, entry_id):
     """Prepare what is tested, after the entry has been claimed."""
+    entry = items[entry_id]
     if kind(entry) == "regression":
         place = repo.detached(entry.id, "develop")
         store.change(entry, commit=repo.head(cwd=place))
@@ -143,8 +144,18 @@ def start(items, entry):
     for member in group_members(items, entry.meta["group"]):
         store.change(member, "In QA")
     place = repo.worktree(entry.id, repo.group_branch(entry.meta["group"]), "develop")
-    problem = checks.bring_in(place, "develop")
-    store.change(entry, commit=None if problem else repo.head(cwd=place))
+    before = repo.head(cwd=place)
+    if files := repo.merge(place, "develop"):
+        # Nobody's fault, so no task is returned.
+        _test_later(entry, merged_by_hand=True)
+        raise Refused(
+            f"{entry.id} can't be tested yet: conflict with develop in {', '.join(files)}\n"
+            f"Settle it in {place}: `git merge develop`, keep what both sides meant, commit, and "
+            "claim again. If code must be rewritten for that, return the task it belongs to."
+        )
+    fresh = entry.meta.get("merged_by_hand") or repo.head(cwd=place) != before
+    problem = checks.together(place, "develop") if fresh else None
+    store.change(entry, commit=None if problem else repo.head(cwd=place), merged_by_hand=False)
     if problem:
         return f"{entry.id} can't be tested: {problem}\nReturn the task at fault."
     return f"{entry.id} is yours; deploy from {place}"
@@ -156,6 +167,11 @@ def free_members(items, entry, besides=None):
         for member in group_members(items, entry.meta["group"]):
             if member.status == "In QA" and member is not besides:
                 store.change(member, "Ready for QA")
+
+
+def _test_later(entry, **meta):
+    free_members(store.load(), entry)  # its tasks may have changed since the command began
+    store.change(entry, "Ready for QA", **meta)
 
 
 def stop_test(items, member):
@@ -203,9 +219,8 @@ def give_pass(items, entry, args):
     if repo.head(repo.group_branch(entry.meta["group"])) != commit:
         raise Refused(f"the group has moved since {commit[:10]}, which is what was tested")
     if not repo.fast_forward("develop", commit):
-        free_members(items, entry)
-        store.change(entry, "Ready for QA")
-        return "develop has moved since the test started, so the group is tested again"
+        _test_later(entry)
+        raise Refused("not passed: develop has moved since the test started; claim and test again")
     for member in group_members(items, entry.meta["group"]):
         store.change(member, "Done")
         repo.remove(member.id)

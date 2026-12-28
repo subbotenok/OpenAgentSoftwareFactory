@@ -29,6 +29,11 @@ def test_good_work_goes_to_review(project, claimed):
     assert project.status(claimed) == "Ready for Review"
 
 
+def test_a_long_check_is_announced(project, claimed):
+    write(project.worktree(claimed), GOOD)
+    assert "running test: " in project.do("developer", "submit", claimed)
+
+
 def test_a_failed_check_stays_with_the_developer(project, claimed):
     write(project.worktree(claimed), GOOD | {"tests/test_log.sh": "echo broken LOG-1; false\n"})
     assert "broken LOG-1" in project.refuse("developer", "submit", claimed)

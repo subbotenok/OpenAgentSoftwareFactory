@@ -774,6 +774,7 @@ at every submission.
 | `task approve`, `task answer`, `task cancel` | Main Agent, on your word | Approve a Draft or an epic, pass on your answer, drop a task |
 | `task propose` | everyone | Record something noticed, as a Draft for you and the Main Agent |
 | `task next`, `task show`, `task holds` | everyone | Read the queue, one task, or the holds |
+| `task correct` | Main Agent, Architect | Add a correction or a dependency to a task that is already routed |
 | `task claim`, `task unclaim` | working roles | Take a task, or give it back |
 | `task route`, `task split` | Architect | Finish the analysis |
 | `task submit` | TDD Developer, Developer, DevOps | Run the checks and move on |
