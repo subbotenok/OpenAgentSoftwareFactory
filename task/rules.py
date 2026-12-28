@@ -73,6 +73,7 @@ COMMANDS = {
     "publish": ("main",),
 }
 READING = (
+    "run",
     "instructions",
     "read",
     "show",

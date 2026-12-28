@@ -39,6 +39,7 @@ Expected: the second computer says who is writing, and its mark is not stored.
   its own, in words.
 - Write the expected output from the criterion before anything runs, never by copying what the program printed.
 - `task run FILE...` tries them. Before the code exists they fail; check then that they fail for this reason.
+- No scenario repeats the project's checks: they run for every submission.
 - A longer script is code (rules: skill `code-rules`) and gets a review.
 
 Commit, `task --as qa submit ID`, and wait if it goes to review.

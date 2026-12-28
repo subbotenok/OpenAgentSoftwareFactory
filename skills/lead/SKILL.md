@@ -49,10 +49,13 @@ group needed later: `sprint extend --group NAME`.
    `wait` offers it again.
 
 Developers and reviewers stay for follow-up work by themselves (`task wait`), and `next` doesn't offer what they
-keep. To wake an agent that has ended is cheap within five minutes after its last step. Later it reads its whole
+keep. They wait for you: as long as any agent works, a `wait` of yours must run. To wake an agent that has ended is cheap within five minutes after its last step. Later it reads its whole
 context at full price: worth it below about 120,000 tokens, otherwise start a fresh one with a precise note.
 
 If criteria change after the tests were written: `correct ID --ac AC-N "…" --note "…" --back-to tdd`.
+
+Older scenarios in words are made runnable only where they run again and again, such as for regression: converting them
+costs as much as testing them once by hand.
 
 Don't do an agent's work when it fails; find out why. Usually the task was unclear. Look on the board for a task that
 keeps coming back, a claim without progress, a hold that can never end, an environment that stays taken. When the
