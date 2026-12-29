@@ -47,6 +47,14 @@ def test_a_scenario_that_hangs_fails(started):
     assert "the limit is 1 s" in said
 
 
+def test_what_is_not_committed_is_named(started):
+    write(started.root, {"qa/scenarios/one.md": "```sh\necho 1\n```\n\n```expect\n1\n```\n"})
+    assert "last commit" not in started.do("qa", "run", "qa/scenarios/one.md")
+    (started.root / "qa/scenarios/helper.sh").write_text("true\n")
+    said = started.do("qa", "run", "qa/scenarios/one.md")
+    assert "last commit; not in it: qa/scenarios/helper.sh" in said
+
+
 def test_dots_stand_for_text_or_lines():
     assert running.matches("a\n...\nz", ["a", "b", "c", "z"])
     assert running.matches("a\n...\nz", ["a", "z"])

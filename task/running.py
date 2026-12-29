@@ -54,6 +54,9 @@ def run(_items, args):
             faults = list(pool.map(lambda path: _run(path, plans[path], place), runnable))
     failed = [fault for fault in faults if fault]
     lines = [f"{len(runnable) - len(failed)} of {len(runnable)} runnable scenarios passed"]
+    if changed := repo.git("status", "--porcelain", cwd=folder).splitlines():
+        names = ", ".join(line.split(maxsplit=1)[1] for line in changed)
+        lines += [f"they ran on the last commit; not in it: {names}"]
     lines += [f"their output: {proof}"] if args.entry else []
     lines += ["", *failed] if failed else []
     if by_hand := [path.name for path in paths if not plans[path]]:
