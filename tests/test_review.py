@@ -146,6 +146,13 @@ def test_a_hold_needs_a_condition_that_can_be_checked(started):
         started.refuse("developer", "hold", new, "--reason", "x", "--until", until, "--why", "x")
 
 
+def test_main_ends_a_hold_whose_condition_became_pointless(started):
+    task = held(started, "date:2099-01-01")
+    assert "--note" in started.refuse("main", "resume", task)
+    started.refuse("developer", "resume", task, "--note", "I think so")
+    started.do("main", "resume", task, "--note", "not needed any more")
+
+
 def test_a_hold_resumes_to_its_queue_when_the_condition_is_met(started):
     new = held(started, "command:test -e ready")
     assert started.status(new) == "On Hold"

@@ -89,7 +89,7 @@ def development(item, folder, base, settings):
     scope = item.meta["scope"]
     if outside := [path for path in files if not under(path, scope)]:
         raise Refused(f"outside the scope ({', '.join(scope)}): {', '.join(outside)}")
-    _locked_tests(item, folder)
+    _locked_tests(item, folder, base)
     _secrets(folder, base, files)
     _requirements(item, folder, settings, files)
     if faults := documents.faults(folder, files):
@@ -149,13 +149,33 @@ def _tests_by_criterion(item, folder, settings):
     return rows
 
 
-def _locked_tests(item, folder):
+def _locked_tests(item, folder, base):
+    """Nobody but their author changes locked tests; a merge of the branch may bring its changes."""
     if locked := item.meta.get("locked"):
-        touched = repo.git(
-            "diff", "--name-only", locked["commit"], "HEAD", "--", *locked["files"], cwd=folder
-        )
+        touched = _changed(locked["commit"], "HEAD", locked["files"], folder)
+        if touched and (merged := _merged(locked["commit"], base, folder)):
+            touched = _changed(merged, "HEAD", locked["files"], folder)
         if touched:
             raise Refused(f"locked tests were changed; return the task to TDD instead: {touched}")
+
+
+def _changed(old, new, files, folder):
+    return repo.git("diff", "--name-only", old, new, "--", *files, cwd=folder)
+
+
+def _merged(commit, base, folder):
+    """What Git alone makes of the locked commit and what the task has merged since."""
+    for branch in (base, "develop"):
+        point = repo.git("merge-base", "HEAD", branch, cwd=folder)
+        done = repo.run("merge-tree", "--write-tree", commit, point, cwd=folder)
+        if done.returncode:
+            return None  # a conflict is settled by the author of the tests
+        author = ("-c", "user.name=task", "-c", "user.email=task@localhost")
+        tree = done.stdout.strip()
+        commit = repo.git(
+            *author, "commit-tree", tree, "-p", commit, "-p", point, "-m", "merged", cwd=folder
+        )
+    return commit
 
 
 def _secrets(folder, base, files):

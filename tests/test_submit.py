@@ -214,6 +214,25 @@ def test_the_developer_cannot_change_locked_tests(project, tdd):
     project.do("developer", "submit", tdd)
 
 
+def test_a_merge_may_change_locked_tests_but_nobody_else(project, tdd):
+    lines = [f"# line {n}\n" for n in range(9)]
+    write(project.root, {"tests/test_shared.sh": "".join(lines)})
+    folder = project.worktree(tdd)
+    git(folder, "merge", "-q", "develop")
+    mine = [*lines, f"# {tdd} AC-1\ntest -e src/log.sh\n"]
+    write(folder, failing(tdd) | {"tests/test_shared.sh": "".join(mine)})
+    project.do("tdd", "submit", tdd, "--note", "x")
+    project.do("developer", "claim", tdd)
+    write(project.root, {"tests/test_shared.sh": "".join(["# theirs\n", *lines[1:]])})
+    git(folder, "merge", "-q", "develop")
+    write(folder, {"src/log.sh": "true\n"})
+    merged = (folder / "tests/test_shared.sh").read_text()
+    write(folder, {"tests/test_shared.sh": merged.replace("test -e", "true")})
+    assert "tests/test_shared.sh" in project.refuse("developer", "submit", tdd)
+    write(folder, {"tests/test_shared.sh": merged})
+    project.do("developer", "submit", tdd)
+
+
 def test_corrected_tests_may_pass_when_the_code_exists(project, tdd):
     folder = project.worktree(tdd)
     write(folder, failing(tdd))

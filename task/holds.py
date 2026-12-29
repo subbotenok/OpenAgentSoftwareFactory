@@ -31,8 +31,9 @@ def resume(items, args):
         raise Refused(f"{item.id} waits for the user: {paused['until']}")
     if asks_user and not args.note:
         raise Refused("say what the user decided or did: --note")
-    if not asks_user and _state(items, paused["until"]) != "met":
-        raise Refused(f"{item.id} still waits: {paused['until']}")
+    by_word = args.role == "main" and args.note  # a condition may have become pointless
+    if not asks_user and not by_word and _state(items, paused["until"]) != "met":
+        raise Refused(f"{item.id} still waits: {paused['until']}; main ends it with --note")
     records = store.record(item, args.role, "resumed", note=args.note)
     store.change(item, paused["back"], hold=None, records=records)
     return f"{item.id} is {paused['back']} again"
