@@ -5,6 +5,8 @@ import subprocess
 import pytest
 from conftest import git, write
 
+from task import checks
+
 
 @pytest.fixture
 def project(copy, request):
@@ -187,6 +189,13 @@ def test_tests_that_pass_prove_nothing(project, tdd):
 def test_every_tdd_criterion_needs_a_test(project, tdd):
     write(project.worktree(tdd), {"tests/test_log.sh": f"# {tdd} AC-11\nfalse\n"})
     assert "AC-1" in project.refuse("tdd", "submit", tdd, "--note", "x")
+
+
+def test_one_line_may_name_several_criteria():
+    line = "# Verifies: LOG-3 (log-a3f8.2 AC-1, AC-3 and AC-14), one writer"
+    named = [n for n in range(1, 20) if checks.names(line, "log-a3f8.2", f"AC-{n}")]
+    assert named == [1, 3, 14]
+    assert not checks.names("log-a3f8.2 AC-1, see log-b2 AC-3", "log-a3f8.2", "AC-3")
 
 
 def test_the_failure_must_be_explained(project, tdd):

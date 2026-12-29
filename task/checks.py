@@ -199,7 +199,7 @@ def tdd(item, folder, base, settings):
     untested = [name for name in item.meta["tdd"] if not names(text, item.id, name)]
     if untested:
         missing = ", ".join(f"{item.id} {name}" for name in untested)
-        raise Refused(f"no test names {missing}; each stands in full, with the id of the task")
+        raise Refused(f"no test names {missing}; write {item.id} AC-1, AC-2")
     # Once code exists, corrected tests may well pass; only the first ones must fail.
     if not item.meta.get("locked"):
         command = settings["commands"].get("test")
@@ -214,7 +214,9 @@ def tdd(item, folder, base, settings):
 
 
 def names(text, task_id, criterion):
-    return re.search(rf"{re.escape(task_id)} {criterion}\b", text)
+    """`log-a3f8.2 AC-1, AC-3 and AC-4` names all three."""
+    earlier = r"(?:AC-\d+(?:,| and|, and)\s+(?:#\s*)?)*"
+    return re.search(rf"{re.escape(task_id)} {earlier}{criterion}\b", text)
 
 
 def lines(folder, base):
