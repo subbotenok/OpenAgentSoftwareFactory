@@ -153,7 +153,8 @@ def _locked_tests(item, folder, base):
     """Nobody but their author changes locked tests; a merge of the branch may bring its changes."""
     if locked := item.meta.get("locked"):
         touched = _changed(locked["commit"], "HEAD", locked["files"], folder)
-        if touched and (merged := _merged(locked["commit"], base, folder)):
+        if touched:
+            merged = _merged(locked["commit"], base, folder)
             touched = _changed(merged, "HEAD", locked["files"], folder)
         if touched:
             raise Refused(f"locked tests were changed; return the task to TDD instead: {touched}")
@@ -165,17 +166,12 @@ def _changed(old, new, files, folder):
 
 def _merged(commit, base, folder):
     """What Git alone makes of the locked commit and what the task has merged since."""
-    for branch in (base, "develop"):
-        point = repo.git("merge-base", "HEAD", branch, cwd=folder)
-        done = repo.run("merge-tree", "--write-tree", commit, point, cwd=folder)
-        if done.returncode:
-            return None  # a conflict is settled by the author of the tests
-        author = ("-c", "user.name=task", "-c", "user.email=task@localhost")
-        tree = done.stdout.strip()
-        commit = repo.git(
-            *author, "commit-tree", tree, "-p", commit, "-p", point, "-m", "merged", cwd=folder
-        )
-    return commit
+    points = [
+        point
+        for branch in (base, "develop")
+        for point in repo.git("merge-base", "--all", "HEAD", branch, cwd=folder).splitlines()
+    ]
+    return repo.joined([commit, *points], folder)
 
 
 def _secrets(folder, base, files):

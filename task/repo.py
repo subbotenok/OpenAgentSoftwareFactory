@@ -102,10 +102,21 @@ def start(folder, base):
 
     A developer who merges `develop` to settle a conflict must not answer for what came with it.
     """
-    ours = git("merge-base", base, "HEAD", cwd=folder)
-    theirs = git("merge-base", "develop", "HEAD", cwd=folder)
-    # Ends with 1 at a conflict, but still names the tree; the files in conflict then differ.
-    return run("merge-tree", "--write-tree", ours, theirs, cwd=folder).stdout.splitlines()[0]
+    # Several, if the base and the branch have each merged `develop` for themselves.
+    points = git("merge-base", "--all", base, "HEAD", cwd=folder).splitlines()
+    points += git("merge-base", "--all", "develop", "HEAD", cwd=folder).splitlines()
+    return joined(points, folder)
+
+
+def joined(points, folder):
+    """A commit that Git alone makes of several; the files of a conflict keep its marks in it."""
+    commit, author = points[0], ("-c", "user.name=task", "-c", "user.email=task@localhost")
+    for point in points[1:]:
+        # Ends with 1 at a conflict, but still names the tree; the files in conflict then differ.
+        tree = run("merge-tree", "--write-tree", commit, point, cwd=folder).stdout.splitlines()[0]
+        parents = ("-p", commit, "-p", point)
+        commit = git(*author, "commit-tree", tree, *parents, "-m", "joined", cwd=folder)
+    return commit
 
 
 def fast_forward(branch, commit):

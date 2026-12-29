@@ -102,6 +102,23 @@ def test_files_that_came_from_develop_are_not_the_tasks_own(project, claimed):
     assert project.status(claimed) == "Ready for Review"
 
 
+def test_files_of_the_group_are_not_the_tasks_own_after_two_merges(project, claimed, monkeypatch):
+    """The group got `develop` by another task, and this one merged it for itself."""
+    group = git(project.root, "for-each-ref", "--format=%(refname:short)", "refs/heads/group/*")
+    place = project.root.parent / "group"
+    git(project.root, "worktree", "add", "-q", place, group)
+    write(place, {"docs/of_the_group.md": "x\n"})
+    folder = project.worktree(claimed)
+    git(folder, "merge", "-q", group)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2099-01-01T00:00:00Z")  # Git names the newest first
+    write(project.root, {"docs/other.md": "from another group\n"})
+    monkeypatch.delenv("GIT_COMMITTER_DATE")
+    for merging in (place, folder):
+        git(merging, "merge", "-q", "develop")
+    write(folder, GOOD)
+    project.do("developer", "submit", claimed)
+
+
 def test_a_change_hidden_in_a_merge_of_develop_is_refused(project, claimed):
     write(merged_with_develop(project, claimed), {"docs/other.md": "changed\n"})
     answer = project.refuse("developer", "submit", claimed)
