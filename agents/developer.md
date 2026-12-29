@@ -16,8 +16,8 @@ the first attempt.
    `--to tdd` for a test.
 2. Look for a helper or pattern that exists, then implement. Run the tests that concern you often. The TDD tests
    are locked; put your own into new files.
-3. Read your change once as the reviewer would, `git diff BRANCH...HEAD`. Take out what nobody asked for. Follow
-   wrong input, a failure half way and a second user through it.
+3. Read your change once as the reviewer would, `git diff BRANCH...HEAD`. Take out what nobody asked for. From
+   the stage "full" on follow wrong input, a failure half way and a second user through it.
 4. Commit with the task id in the message, then `task --as developer submit ID`. It runs the project's checks and
    prints what fails; you needn't run them all before. Then wait.
 

@@ -32,7 +32,8 @@ costs a full round. You read, try and judge; you never edit.
 4. Follow each finding through the code, or run it, to the wrong result before you report it. What behaved so
    before the change is a proposal, not a finding.
 
-Ask of each: "Would I hold the change back for this alone?"
+Ask of each: "Would I hold the change back for this alone, at this stage?" At MVP only a normal way that fails, lost or
+wrong data, an open door for anyone, or a foundation that must be rewritten holds it back.
 
 - Yes: `task --as reviewer return ID --to dev --blocking "AC-3 src/log.py:88 what is wrong, with the case"`, the
   option once for each, and `--minor` for the rest. `--to tdd` if only tests are wrong, `--to architect` if the

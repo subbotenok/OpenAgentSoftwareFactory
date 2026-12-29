@@ -6,8 +6,8 @@ from pathlib import Path
 from statistics import median
 
 from task import documents, qa, repo, settings, sprint, usage, waiting, work
-from task.planning import find
-from task.rules import CATEGORIES, QUEUES, queue_of
+from task.planning import find, stage_of
+from task.rules import CATEGORIES, QUEUES, STAGES, queue_of
 
 SIZES = (("small (up to 4 criteria)", 4), ("medium (5 to 8 criteria)", 8))
 ALWAYS = ("corrected", "answered", "resumed")  # records that change what is wanted
@@ -18,6 +18,8 @@ def show(items, args):
     item = find(items, args.id)
     meta = item.meta
     lines = [f"{item.id}  {item.title}", f"Status: {item.status}"]
+    if stage := stage_of(items, item):
+        lines.append(f"Stage: {stage} - {STAGES[stage]}.")
     if item.parent:
         lines.append(f"Parent: {item.parent}  {items[item.parent].title}")
     lines += [f"Depends on: {other} ({items[other].status})" for other in item.depends]
@@ -42,7 +44,7 @@ def show(items, args):
 
 def _fields(meta):
     lines = []
-    hidden = {"criteria", "requirements", "records", "lane", "facts"}
+    hidden = {"criteria", "requirements", "records", "lane", "facts", "stage"}
     for name in sorted(meta.keys() - hidden):
         value = meta[name]
         if value:

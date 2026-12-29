@@ -25,6 +25,15 @@ CATEGORIES = {
     "Done": "done",
     "Cancelled": "done",
 }
+# How far a feature is developed now. Every agent reads the text in `task show`.
+STAGES = {
+    "layout": "show the user how it will look, clickable, with invented data. No program code, "
+    "tests or review before they approve it",
+    "mvp": "the normal way works from end to end, soon. Build, test and block only for that, for "
+    "lost or wrong data, and for a foundation that would have to be rewritten. Propose the rest",
+    "full": "all normal ways and the failures that users meet often. Propose the rare ones",
+    "polish": "the rare failures and small remarks that were proposed before",
+}
 CLOSED = ("Done", "Cancelled")
 BEFORE_ROUTING = ("Draft", "TODO", "In Analysis", "User Refinement Needed")
 
