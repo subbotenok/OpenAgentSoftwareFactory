@@ -117,6 +117,22 @@ nothing to keep running, and eight simultaneous claims were just as safe.
 - A **sprint** is a chosen set of groups that together give you something you can try by hand
   (section 12). An epic may take several sprints.
 
+### Stages
+
+Decided by the owner on 2026-12-29, after sprints in which rare failures were worked out in features that they had not seen
+yet: "First the layout, then the MVP, followed by full-scale development, covering both positive scenarios and the most
+common negative ones, and only then the refinement of those negative scenarios."
+
+| Stage | Result | Tests, review and QA look at |
+|---|---|---|
+| `layout` | All screens, clickable, with invented data | nothing; the user looks |
+| `mvp` | The normal way works from end to end | the normal way, lost or wrong data, access, foundations that would need a rewrite |
+| `full` | All normal ways and the most common failures | these |
+| `polish` | Rare failures and collected remarks | everything |
+
+The stage stands on the epic, and a task can have its own. `task show` prints it with its meaning to every agent, and
+`task route` refuses work at `layout`. The user's yes leads to the next stage. Without a stage everything is as before.
+
 ### What a task contains
 
 | Field | Written by |
@@ -876,6 +892,7 @@ get around them on purpose.
 | Name | OpenAgentSoftwareFactory, short OASF |
 | Licence | Free, also for commercial use. Changed versions stay open. Products name the factory. Paid copies name the free version |
 | Sprints | You confirm each goal. Development waits until you have tried the increment, planning goes on |
+| Stages | Layout, MVP, full, polish; broad before deep (section 3) |
 | Changes to the agents | You adopt them, from a short summary of the comparison |
 | Publication | On GitHub, under a GPL-like licence, independent of any technology |
 

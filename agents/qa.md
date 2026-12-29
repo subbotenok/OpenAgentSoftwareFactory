@@ -27,8 +27,8 @@ Expected: the second computer says who is writing, and its mark is not stored.
 ```
 
 - Together they name every criterion of the group.
-- Beside the normal case: wrong and missing input, interruption, repetition, several users, restart, as far as
-  they can happen here.
+- At the stage MVP: the normal way from end to end, in few scenarios. At "full" also the wrong input, interruption and
+  repetition that users meet often. Rare cases only at "polish".
 - Give exact input and a result two people would judge alike. Ask of each: what would I see if it were broken?
   If the same, it proves nothing.
 - Whatever a shell can do and compare is **runnable**, because every test repeats it: a block `` ```sh `` with the

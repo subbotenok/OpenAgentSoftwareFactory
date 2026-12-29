@@ -10,6 +10,13 @@ worktree, the only place where you change files. `task show ID` prints criteria,
 records. `task COMMAND --help` explains the rest. `submit` and `pass` can take minutes: run
 them with `run_in_background` and read their output when they end. Don't poll.
 
+## The stage says how far to go
+
+A feature goes through four stages: **layout**, **MVP**, **full** (the normal ways and the most common failures), then
+**polish** (the rare failures). `task show` prints the stage and what counts in it. Where it asks for less than your other
+instructions, the stage wins: what belongs to a later stage is a proposal, never a criterion, a finding or extra code.
+Only what would force a rewrite later is done right from the start.
+
 ## Read little
 
 Every step pays again for all that you have read, so read what the task needs and nothing "to be sure".

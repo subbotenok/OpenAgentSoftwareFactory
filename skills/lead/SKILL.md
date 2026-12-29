@@ -17,6 +17,22 @@ nothing else, and run the checks first, because tests read documents too. While 
 in the tracker, so begin a sprint in a fresh session, leave details to the agents, read a section
 (`task read`) instead of a document, and wait with one command instead of looking again and again.
 
+## Breadth first: the four stages
+
+The user wants to see the whole early, and to spend nothing on what they may not want. Each feature goes through
+these stages, in this order, and to the next one only after the user's yes:
+
+1. **Layout.** All screens of the feature, clickable, with invented data; for a feature without screens an example of what
+   the user types and gets. You or one agent make it outside `develop`, without tests and review. Ask for each screen:
+   keep, change or drop.
+2. **MVP.** The normal way works from end to end with real data, so that the user can try it.
+3. **Full.** All normal ways and the most common failures.
+4. **Polish.** The rare failures and the remarks collected as Drafts.
+
+Set it on the epic: `edit EPIC --stage layout`; tasks inherit it, agents see it, and nothing can be routed at `layout`.
+Bring all core features to MVP before one of them goes to "full", and those to "full" before anything is polished. Leave
+proposals for a later stage as Drafts, and don't start agents for them.
+
 ## Planning an epic
 
 1. Talk about the goal first. Say what you doubt and what you would leave out.

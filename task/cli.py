@@ -18,7 +18,7 @@ from task import (
     waiting,
     work,
 )
-from task.rules import COMMANDS, READING, ROLES, WORKERS, Refused
+from task.rules import COMMANDS, READING, ROLES, STAGES, WORKERS, Refused
 
 WITHOUT_TASKS = ("init", "read", "run")  # they work without the tracker
 
@@ -47,6 +47,7 @@ def _fields(command):
         help="what to read, in the words of `task read`, such as 'architecture 6.1'",
     )
     command.add_argument("--group")
+    command.add_argument("--stage", choices=STAGES, help="what counts now; tasks inherit it")
     command.add_argument("--complex", action="store_true")
     command.add_argument("--depends", action="append", default=[], metavar="ID")
 

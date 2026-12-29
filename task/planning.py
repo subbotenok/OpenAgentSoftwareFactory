@@ -6,7 +6,7 @@ from task import documents, qa, repo, settings, store
 from task.rules import BEFORE_ROUTING, CLOSED, Refused
 
 LANES = {"dev": "Ready for Dev", "devops": "Ready for DevOps"}
-FIELDS = ("goal", "criteria", "requirements", "scope", "out", "links", "group", "complex")
+FIELDS = ("goal", "criteria", "requirements", "scope", "out", "links", "group", "complex", "stage")
 
 
 def find(items, task_id):
@@ -19,6 +19,13 @@ def epic_of(items, item):
     while item.parent:
         item = items[item.parent]
     return item if item.kind == "epic" else None
+
+
+def stage_of(items, item):
+    """Its own stage, or that of the nearest parent that has one."""
+    while item and not item.meta.get("stage"):
+        item = items.get(item.parent)
+    return item.meta["stage"] if item else None
 
 
 def _given(args):
@@ -163,6 +170,11 @@ def route(items, args):
     missing = [name for name in ("criteria", "scope", "group") if not item.meta.get(name)]
     if missing:
         raise Refused(f"{item.id} still needs: {', '.join(missing)}")
+    if stage_of(items, item) == "layout":
+        raise Refused(
+            f"{item.id} is at the stage layout: the user approves the layout before anything is "
+            "built; then the Main Agent sets --stage mvp"
+        )
     _check_requirements(item)
     _check_circle(items, item.meta["group"])
     meta = {}
