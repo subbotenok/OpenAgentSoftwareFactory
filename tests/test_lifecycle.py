@@ -1,6 +1,7 @@
 """Verifies sections 3, 4 and 6 of the design: from idea to development."""
 
 import shutil
+import subprocess
 import threading
 
 import pytest
@@ -27,6 +28,12 @@ def test_task_without_an_epic_cannot_be_approved(project):
     new = project.do("developer", "propose", "Log is slow").split(":")[0]
     assert project.status(new) == "Draft"
     assert "epic" in project.refuse("main", "approve", new)
+
+
+def test_an_item_closed_with_beads_itself_counts_as_cancelled(project):
+    new = project.do("developer", "propose", "Log is slow").split(":")[0]
+    subprocess.run(["bd", "close", new], check=True, capture_output=True)
+    assert project.status(new) == "Cancelled"
 
 
 def test_criteria_are_numbered(project):

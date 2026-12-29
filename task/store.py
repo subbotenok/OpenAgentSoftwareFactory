@@ -10,7 +10,8 @@ from task import repo
 from task.rules import CATEGORIES, Refused
 
 SLUGS = {name: name.lower().replace(" ", "_") for name in CATEGORIES}
-NAMES = {slug: name for name, slug in SLUGS.items()} | {"open": "Open"}
+# A person may close an item with `bd` itself; that must not stop the command for everybody.
+NAMES = {slug: name for name, slug in SLUGS.items()} | {"open": "Open", "closed": "Cancelled"}
 LOST_RACE = 13  # exit code of `bd update` when the --if-status guard no longer holds
 
 
