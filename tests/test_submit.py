@@ -264,6 +264,24 @@ def test_corrected_tests_may_pass_when_the_code_exists(project, tdd):
     project.do("developer", "submit", tdd)
 
 
+def test_tests_that_are_in_the_group_already_stay_locked(project, tdd):
+    """As when the test of the group sends a task back: only the correction is new."""
+    folder = project.worktree(tdd)
+    write(folder, failing(tdd))
+    project.do("tdd", "submit", tdd, "--note", "x")
+    project.do("developer", "claim", tdd)
+    write(folder, {"src/log.sh": "true\n"})
+    group = git(project.root, "for-each-ref", "--format=%(refname)", "refs/heads/group/*")
+    git(project.root, "update-ref", group, git(folder, "rev-parse", "HEAD"))
+    project.do("developer", "return", tdd, "--to", "tdd", "--blocking", "AC-1 is half tested")
+    project.do("tdd", "claim", tdd)
+    write(folder, {"tests/test_more.sh": "true\n"})
+    project.do("tdd", "submit", tdd, "--note", "one more")
+    project.do("developer", "claim", tdd)
+    write(folder, {"tests/test_log.sh": "true\n"})
+    assert "tests/test_log.sh" in project.refuse("developer", "submit", tdd)
+
+
 def test_a_change_to_tests_alone_needs_no_code(project, claimed):
     write(project.worktree(claimed), {"tests/test_log.sh": GOOD["tests/test_log.sh"]})
     project.do("developer", "submit", claimed)

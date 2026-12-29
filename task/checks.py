@@ -209,7 +209,9 @@ def tdd(item, folder, base, settings):
     files = committed(folder, base)
     if outside := [path for path in files if not under(path, item.meta["scope"])]:
         raise Refused(f"outside the scope: {', '.join(outside)}")
-    tests = [path for path in files if under(path, settings["paths"]["tests"])]
+    # A task that comes back from the test of its group has its first tests in the base already.
+    before = (item.meta.get("locked") or {}).get("files", [])
+    tests = sorted({path for path in files if under(path, settings["paths"]["tests"])} | {*before})
     present = [folder / path for path in tests if (folder / path).exists()]
     text = "\n".join(path.read_text(errors="replace") for path in present)
     untested = [name for name in item.meta["tdd"] if not names(text, item.id, name)]
