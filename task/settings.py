@@ -16,7 +16,13 @@ DEFAULTS = {
     },
     "environments": {"names": []},
     "proves": {},
-    "limits": {"agents": 5, "check_seconds": 600, "wait_minutes": 40, "test_runs": 1},
+    "limits": {
+        "agents": 5,
+        "check_seconds": 600,
+        "wait_minutes": 40,
+        "test_runs": 1,
+        "test_places": 0,
+    },
 }
 
 

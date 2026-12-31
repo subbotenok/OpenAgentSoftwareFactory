@@ -5,7 +5,7 @@ import subprocess
 import sys
 from fnmatch import fnmatch
 
-from task import documents, repo
+from task import documents, repo, turns
 from task import settings as project_settings
 from task.rules import Refused
 
@@ -65,6 +65,12 @@ def run_command(command, folder, seconds):
     return done.returncode == 0, "\n".join(done.stdout.splitlines()[-SHOWN_LINES:])
 
 
+def _in_turn(command, folder, settings, *, waits=True):
+    """Whole test runs take turns; the time spent waiting doesn't count against the limit."""
+    with turns.place(settings["limits"]["test_places"] if waits else 0, folder):
+        return run_command(command, folder, settings["limits"]["check_seconds"])
+
+
 def commands(folder, settings, test_runs=1, steps=STEPS):
     """Run the project's checks in order and stop at the first that fails."""
     results = {}
@@ -76,7 +82,7 @@ def commands(folder, settings, test_runs=1, steps=STEPS):
         runs = test_runs if step == "test" else 1
         for run in range(1, runs + 1):
             print(f"running {step}: {command}", file=sys.stderr, flush=True)  # it may take minutes
-            passed, output = run_command(command, folder, settings["limits"]["check_seconds"])
+            passed, output = _in_turn(command, folder, settings, waits=step == "test")
             if not passed:
                 chance = f" in run {run} after it had passed, so by chance" if run > 1 else ""
                 raise Refused(f"{step} failed{chance}: {command}\n{output}")
@@ -128,11 +134,8 @@ def facts(item, folder, base, results):
     report = ""
     if command:
         print(f"running report: {command}", file=sys.stderr, flush=True)
-        _, report = run_command(
-            command.replace("{base}", repo.start(folder, base)),
-            folder,
-            settings["limits"]["check_seconds"],
-        )
+        command = command.replace("{base}", repo.start(folder, base))
+        _, report = _in_turn(command, folder, settings)
     return {"proved": proved, "tests": named, "report": report}
 
 
@@ -223,7 +226,7 @@ def tdd(item, folder, base, settings):
         command = settings["commands"].get("test")
         if not command:
             raise Refused("the project names no test command, so nothing can show a failing test")
-        passed, _ = run_command(command, folder, settings["limits"]["check_seconds"])
+        passed, _ = _in_turn(command, folder, settings)
         if passed:
             raise Refused(
                 "the new tests pass before anything is implemented, so they prove nothing"
