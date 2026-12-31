@@ -268,8 +268,10 @@ def together(folder, other):
 
 def join(folder, target):
     """Bring the target into the branch, then move the target forward to it."""
-    while True:
-        if problem := bring_in(folder, target):
-            return problem
-        if repo.fast_forward(target, repo.head(cwd=folder)):
-            return None
+    # One at a time, or whoever comes second would have to test everything again.
+    with repo.lock(f"join-{target.replace('/', '-')}"):
+        while True:
+            if problem := bring_in(folder, target):
+                return problem
+            if repo.fast_forward(target, repo.head(cwd=folder)):
+                return None

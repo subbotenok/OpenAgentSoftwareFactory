@@ -7,7 +7,7 @@ import time
 
 from conftest import write
 
-from task import turns
+from task import checks, repo, turns
 
 GOOD = {"src/log.sh": "echo LOG-1\n", "tests/test_log.sh": "sh src/log.sh | grep -q LOG-1\n"}
 
@@ -83,3 +83,17 @@ def test_who_came_first_is_served_first(started):
     for waiting in runs:
         waiting.join()
     assert order == [0, 1, 2, 3, 4]
+
+
+def test_one_at_a_time_joins_a_branch(started, monkeypatch):
+    monkeypatch.chdir(started.root)
+    started.do("developer", "claim", started.the_task)
+    folder = started.worktree(started.the_task)
+    write(folder, GOOD)
+    joining = threading.Thread(target=checks.join, args=(folder, "develop"))
+    with repo.lock("join-develop"):
+        joining.start()
+        time.sleep(0.5)
+        assert joining.is_alive()
+    joining.join(20)
+    assert repo.head("develop") == repo.head(cwd=folder)
