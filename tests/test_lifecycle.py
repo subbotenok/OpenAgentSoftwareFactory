@@ -248,6 +248,7 @@ def test_about_works_without_a_project(tmp_path, monkeypatch, capsys):
 
 
 def test_missing_beads_is_explained(project, monkeypatch):
+    (project.root / ".git" / "task-list.json").unlink(missing_ok=True)
     git_only = project.root / "only-git"
     git_only.mkdir()
     (git_only / "git").symlink_to(shutil.which("git"))
