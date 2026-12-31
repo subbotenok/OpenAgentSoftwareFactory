@@ -137,7 +137,8 @@ def facts(item, folder, base, results):
     if command:
         print(f"running report: {command}", file=sys.stderr, flush=True)
         command = command.replace("{base}", repo.start(folder, base))
-        _, report = _in_turn(command, folder, settings)
+        # Only a few tests at a time, so it takes no place from a whole test run.
+        _, report = run_command(command, folder, settings["limits"]["check_seconds"])
     return {"proved": proved, "tests": named, "report": report}
 
 
