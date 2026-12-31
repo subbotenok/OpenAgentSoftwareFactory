@@ -421,6 +421,8 @@ removed and rewritten. If that needs files outside the scope, the task goes to t
   before the Reviewer. So each fault that a lint rule can find makes every later review cheaper.
 - **The report** (`report` in `factory.toml`) never refuses a change. For Python the factory brings
   `break-tests`: it breaks the changed lines one at a time and lists the breaks that no test notices.
+- **Whole test runs take turns** (`test_places`): ten agents may work side by side, but ten test suites fill the
+  memory of the computer. A run that waits doesn't use up its time limit.
 - **Repeated test runs** are the script's work too (`test_runs`), because a test that fails by chance costs
   whole rounds later.
 - **Checks 4 to 7 are commands named by the project.** For Python they might be ruff, ty and pytest.
