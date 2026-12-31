@@ -65,3 +65,21 @@ def test_a_submission_waits_for_a_free_place(started):
         said = started.do("developer", "submit", started.the_task)
     assert "waiting: 1 test runs are under way" in said
     assert started.status(started.the_task) == "Ready for Review"
+
+
+def test_who_came_first_is_served_first(started):
+    order = []
+
+    def run(number):
+        with turns.place(1, started.root):
+            order.append(number)
+            time.sleep(0.05)
+
+    with turns.place(1, started.root):
+        runs = [threading.Thread(target=run, args=(number,)) for number in range(5)]
+        for waiting in runs:
+            waiting.start()
+            time.sleep(0.2)
+    for waiting in runs:
+        waiting.join()
+    assert order == [0, 1, 2, 3, 4]

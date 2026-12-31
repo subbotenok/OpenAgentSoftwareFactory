@@ -23,23 +23,36 @@ def place(count, folder):
     common = Path(repo.git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=folder))
     files = [(common / f"test-place-{number}").open("w") for number in range(1, count + 1)]
     try:
-        _take(files)
+        if not _taken(files):
+            print(f"waiting: {count} test runs are under way", file=sys.stderr, flush=True)
+            # The system serves those who wait for one lock in the order in which they came.
+            with (common / "test-queue").open("w") as queue:
+                fcntl.flock(queue, fcntl.LOCK_EX)
+                while not _taken(files, queued=True):
+                    time.sleep(PAUSE)
         yield
     finally:
         for file in files:
             file.close()
 
 
-def _take(files):
-    told = False
-    while True:
-        for file in files:
-            try:
-                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                continue
-            return
-        if not told:
-            print(f"waiting: {len(files)} test runs are under way", file=sys.stderr, flush=True)
-            told = True
-        time.sleep(PAUSE)
+def _taken(files, *, queued=False):
+    """Take a free place. Who hasn't queued yet doesn't push past those who wait."""
+    if not queued and _someone_waits(Path(files[0].name).with_name("test-queue")):
+        return False
+    for file in files:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            continue
+        return True
+    return False
+
+
+def _someone_waits(path):
+    with path.open("w") as queue:
+        try:
+            fcntl.flock(queue, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+    return False
