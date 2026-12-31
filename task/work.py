@@ -124,15 +124,20 @@ def _submit_tests(item, args, folder, base):
     locked = checks.tdd(item, folder, base, settings.load())
     records = store.record(item, args.role, "tests ready", commit=locked["commit"], note=args.note)
     # Corrected tests that pass leave the developer nothing to do.
-    if again and item.meta.get("submitted") and (results := checks.passing(folder)):
-        facts = checks.facts(item, folder, base, results)
-        store.change(
-            item, "Ready for Review",
-            locked=locked, submitted=locked["commit"], facts=facts, records=records,
-        )  # fmt: skip
-        return f"{item.id} is ready for review; the code passes the corrected tests"
+    failure = ""
+    if again and item.meta.get("submitted"):
+        results, failure = checks.passing(folder)
+        if results:
+            facts = checks.facts(item, folder, base, results)
+            store.change(
+                item, "Ready for Review",
+                locked=locked, submitted=locked["commit"], facts=facts, records=records,
+            )  # fmt: skip
+            return f"{item.id} is ready for review; the code passes the corrected tests"
+        records[-1]["failed"] = failure.splitlines()[0]
     store.change(item, item.meta["lane"], locked=locked, records=records)
-    return f"{item.id} is {item.meta['lane']}"
+    said = f"{item.id} is {item.meta['lane']}"
+    return f"{said}; the code doesn't pass yet: {failure}" if failure else said
 
 
 def give_pass(items, args):

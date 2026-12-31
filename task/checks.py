@@ -108,11 +108,11 @@ def development(item, folder, base, settings):
 
 
 def passing(folder):
-    """The results of all checks, or None if one fails."""
+    """The results of all checks and no failure, or None and what failed."""
     try:
-        return commands(folder, project_settings.load())
-    except Refused:
-        return None
+        return commands(folder, project_settings.load()), ""
+    except Refused as failure:
+        return None, str(failure)
 
 
 def passed_steps(results, settings):

@@ -117,7 +117,12 @@ def _head(entry):
 
 
 def _record(entry):
-    labels = {"commit": "commit", "lines": "lines, all rounds and roles", "note": "note"}
+    labels = {
+        "commit": "commit",
+        "lines": "lines, all rounds and roles",
+        "note": "note",
+        "failed": "the code does not pass yet",
+    }
     rest = [f"  {label}: {entry[name]}" for name, label in labels.items() if name in entry]
     rest += [f"  {step}: {result}" for step, result in entry.get("checks", {}).items()]
     return [
