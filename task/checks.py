@@ -69,7 +69,9 @@ def run_command(command, folder, seconds):
 
 def _in_turn(command, folder, settings, *, waits=True):
     """Whole test runs take turns; the time spent waiting doesn't count against the limit."""
-    with turns.place(settings["limits"]["test_places"] if waits else 0, folder):
+    if not waits:
+        return run_command(command, folder, settings["limits"]["check_seconds"])
+    with turns.place(lambda: project_settings.load()["limits"]["test_places"], folder):
         return run_command(command, folder, settings["limits"]["check_seconds"])
 
 
