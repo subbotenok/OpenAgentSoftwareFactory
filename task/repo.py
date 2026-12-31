@@ -51,6 +51,16 @@ def init():
         file.write(f"/{WORKTREES}/\n")
 
 
+def depends_back(items, group, on):
+    """Whether a task of one group waits for a task of the other."""
+    return any(
+        items[other].meta.get("group") == on
+        for item in items.values()
+        if item.meta.get("group") == group
+        for other in item.depends
+    )
+
+
 def folder(name):
     return root() / WORKTREES / name
 

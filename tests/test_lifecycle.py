@@ -147,6 +147,55 @@ def test_dependency_outside_the_group_waits_for_develop(project):
     assert first in project.refuse("developer", "claim", second)
 
 
+@pytest.fixture
+def two_groups(project):
+    """A reviewed task in one group, and one in another that waits for it."""
+    epic = project.epic()
+    first = project.routed(epic, "First", group="one")
+    second = project.routed(epic, "Second", "--depends", first, group="two")
+    project.reviewed(first, {"src/shared.sh": "echo one\n"})
+    return first, second
+
+
+def test_brought_work_of_another_group_counts_before_it_is_tested(project, two_groups):
+    first, second = two_groups
+    assert first in project.refuse("developer", "claim", second)
+    project.refuse("developer", "bring", "two", "one")
+    project.do("main", "bring", "two", "one")
+    project.reviewed(second)
+    assert (project.worktree(second) / "src/shared.sh").exists()
+    assert "already" in project.do("main", "bring", "two", "one")
+    # Untested work must not reach `develop` in the company of the second group.
+    test = next(i.id for i in store.load().values() if i.title == "Test group two")
+    line = next(line for line in project.do("main", "board").splitlines() if test in line)
+    assert f"waits for {first}" in line
+    assert "circle" in project.refuse("main", "bring", "one", "two")
+
+
+def test_a_conflict_between_groups_is_settled_in_a_commit_of_its_own(project, two_groups):
+    _, second = two_groups
+    other = project.routed(store.load()[second].parent, "Other", group="two")
+    project.reviewed(other, {"src/shared.sh": "echo two\n"})
+    before = git(project.root, "rev-parse", "group/two")
+    assert "src/shared.sh" in project.refuse("main", "bring", "two", "one")
+    assert git(project.root, "rev-parse", "group/two") == before
+    assert not project.worktree("bring-two").exists()
+    git(project.root, "worktree", "add", "-q", "-b", "settled", "../settled", "group/two")
+    place = project.root.parent / "settled"
+    git(place, "merge", "-q", "-s", "ours", "--no-edit", "group/one")
+    project.do("main", "bring", "two", "one", "--commit", "settled")
+    assert git(project.root, "rev-parse", "group/two") == git(place, "rev-parse", "HEAD")
+
+
+def test_work_that_fails_together_is_not_brought(project, two_groups):
+    _, second = two_groups
+    other = project.routed(store.load()[second].parent, "Other", group="two")
+    project.reviewed(other, {"tests/test_alone.sh": "test ! -e src/shared.sh\n"})
+    before = git(project.root, "rev-parse", "group/two")
+    assert "test failed" in project.refuse("main", "bring", "two", "one")
+    assert git(project.root, "rev-parse", "group/two") == before
+
+
 def test_groups_may_not_wait_for_each_other(project):
     epic = project.epic()
     a = project.routed(epic, "A", group="one")

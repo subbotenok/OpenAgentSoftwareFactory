@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from task import (
+    bring,
     documents,
     holds,
     planning,
@@ -165,6 +166,9 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     command("next", "what can be taken now, for all roles, the most urgent first", work.ready)
     command("holds", "tasks on hold, and what they wait for", holds.listing)
     command("board", "all open tasks by status", views.board)
+    into = command("bring", "join another group's reviewed work into a group", bring.bring, "into")
+    into.add_argument("other")
+    into.add_argument("--commit", help="holds both branches, with their conflicts settled")
     command("stats", "figures for the evaluation of the sprint", views.stats)
     command(
         "instructions",

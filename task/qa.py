@@ -121,9 +121,26 @@ def obstacles(items, entry):
         for i in members
         if i.status not in ("Ready for QA", "In QA")
     ]
+    # What was brought here early reaches `develop` only after its own group has been tested.
+    found += [
+        f"waits for {i.id} ({i.status}), brought from its group" for i in _brought(items, group)
+    ]
     if not found and (missing := _uncovered(members, repo.group_branch(group))):
         found.append(f"has no scenarios for {', '.join(missing)}")
     return found
+
+
+def _brought(items, group):
+    """Reviewed but untested work of other groups that is in this group's branch."""
+    branch = repo.group_branch(group)
+    return [
+        item
+        for item in items.values()
+        if item.meta.get("group") not in (None, group)
+        and item.status not in CLOSED
+        and item.meta.get("submitted")
+        and repo.contains(branch, item.meta["submitted"])
+    ]
 
 
 def _waits(others, what=""):
