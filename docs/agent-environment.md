@@ -355,7 +355,8 @@ def test_second_writer_is_refused():
 
 When these tests are submitted, `task` runs the format, lint and type checks, because nobody else may
 correct locked tests, and checks that every criterion marked for TDD has at least one test and that the
-new tests run and **fail**. The TDD Developer explains each failure, because a test
+new tests run and **fail**. It runs the new test files alone if `factory.toml` says how (`[new_tests]`),
+otherwise all tests. The TDD Developer explains each failure, because a test
 that fails on a broken import proves nothing. From then on, the test files are locked.
 
 ### Developer: what is known in advance

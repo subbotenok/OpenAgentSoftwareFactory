@@ -10,6 +10,9 @@ test = ""
 report = ""     # never fails; the Reviewer judges its output. {base} is what the change is compared with
 # For Python: report = "break-tests {base} --run 'pytest -q -x {tests}'"
 
+[new_tests]     # how new test files are run alone when their author submits them; without it all tests run
+# "test_*.py" = "pytest -q -x {tests}"
+
 [proves]        # what each command proves, so that the Reviewer doesn't check it again
 # lint = "no unused code, no function above the limit of complexity, no swallowed exception"
 
