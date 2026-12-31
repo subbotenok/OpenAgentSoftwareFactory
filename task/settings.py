@@ -8,6 +8,7 @@ from task.rules import Refused
 FILE = "factory.toml"
 DEFAULTS = {
     "commands": {},
+    "new_tests": {},
     "paths": {
         "tests": ["tests"],
         "requirements": "docs/requirements.md",

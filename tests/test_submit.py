@@ -206,6 +206,20 @@ def test_new_tests_pass_the_checks_that_need_no_code(project, tdd):
     assert project.status(tdd) == "In TDD"
 
 
+def test_new_tests_run_alone_if_the_project_says_how(project, tdd):
+    settings = project.root / "factory.toml"
+    each = "for t in {tests}; do echo $t >> ../ran; sh $t || exit 1; done"
+    alone = f'\n[new_tests]\n"test_*.sh" = "{each}"\n'
+    settings.write_text(settings.read_text().replace('"sh tests/run.sh"', '"touch ../all"') + alone)
+    folder = project.worktree(tdd)
+    write(folder, {"tests/test_log.sh": f"# {tdd} AC-1\ntrue\n", "tests/help.sh": "false\n"})
+    assert "prove nothing" in project.refuse("tdd", "submit", tdd, "--note", "x")
+    write(folder, failing(tdd))
+    project.do("tdd", "submit", tdd, "--note", "src/log.sh does not exist yet")
+    assert (folder.parent / "ran").read_text().split() == ["tests/test_log.sh"] * 2
+    assert not (folder.parent / "all").exists()
+
+
 def test_tests_that_pass_prove_nothing(project, tdd):
     write(project.worktree(tdd), {"tests/test_log.sh": f"# {tdd} AC-1\ntrue\n"})
     assert "pass" in project.refuse("tdd", "submit", tdd, "--note", "x")

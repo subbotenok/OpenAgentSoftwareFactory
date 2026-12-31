@@ -1,6 +1,7 @@
 """Static analysis and checks: a script, no model. Implements: design sections 8 and 9."""
 
 import re
+import shlex
 import subprocess
 import sys
 from fnmatch import fnmatch
@@ -224,16 +225,25 @@ def tdd(item, folder, base, settings):
         raise Refused(f"no test names {missing}; write {item.id} AC-1, AC-2")
     commands(folder, settings, steps=WITHOUT_BUILDING)
     # Once code exists, corrected tests may well pass; only the first ones must fail.
-    if not item.meta.get("locked"):
-        command = settings["commands"].get("test")
-        if not command:
-            raise Refused("the project names no test command, so nothing can show a failing test")
-        passed, _ = _in_turn(command, folder, settings)
-        if passed:
-            raise Refused(
-                "the new tests pass before anything is implemented, so they prove nothing"
-            )
+    if not item.meta.get("locked") and _new_tests_pass(present, folder, settings):
+        raise Refused("the new tests pass before anything is implemented, so they prove nothing")
     return {"commit": repo.head(cwd=folder), "files": tests}
+
+
+def _new_tests_pass(present, folder, settings):
+    """Run the new test files alone if the project says how, or else all its tests."""
+    results = []
+    for pattern, command in settings["new_tests"].items():
+        if chosen := [str(p.relative_to(folder)) for p in present if fnmatch(p.name, pattern)]:
+            words = command.replace("{tests}", shlex.join(chosen))
+            print(f"running new tests: {words}", file=sys.stderr, flush=True)
+            results.append(run_command(words, folder, settings["limits"]["check_seconds"])[0])
+    if results:
+        return all(results)
+    command = settings["commands"].get("test")
+    if not command:
+        raise Refused("the project names no test command, so nothing can show a failing test")
+    return _in_turn(command, folder, settings)[0]
 
 
 def names(text, task_id, criterion):
