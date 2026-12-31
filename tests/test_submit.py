@@ -198,6 +198,14 @@ def test_failing_tests_go_on_to_development(project, tdd):
     assert project.status(tdd) == "Ready for Dev"
 
 
+def test_new_tests_pass_the_checks_that_need_no_code(project, tdd):
+    settings = project.root / "factory.toml"
+    settings.write_text(settings.read_text().replace("[commands]", '[commands]\nlint = "false"'))
+    write(project.worktree(tdd), failing(tdd))
+    assert "lint failed" in project.refuse("tdd", "submit", tdd, "--note", "log.sh is missing")
+    assert project.status(tdd) == "In TDD"
+
+
 def test_tests_that_pass_prove_nothing(project, tdd):
     write(project.worktree(tdd), {"tests/test_log.sh": f"# {tdd} AC-1\ntrue\n"})
     assert "pass" in project.refuse("tdd", "submit", tdd, "--note", "x")
