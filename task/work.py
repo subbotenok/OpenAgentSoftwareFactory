@@ -28,11 +28,21 @@ def obstacles(items, item):
     for other in (items[other_id] for other_id in item.depends):
         same_group = other.meta.get("group") == item.meta["group"]
         # Within a group, waiting for Done would mean waiting for the group itself.
-        if other.status not in (JOINED if same_group else CLOSED):
-            found.append(f"waits for {other.id} ({other.status})")
+        # Work of another group counts early if `task bring` has joined it here.
+        if other.status in CLOSED or (
+            other.status in JOINED and (same_group or _is_here(other, item))
+        ):
+            continue
+        found.append(f"waits for {other.id} ({other.status})")
     if item.meta["group"] not in sprint.groups(items):
         found.append(f"group {item.meta['group']} is not in the current sprint")
     return found
+
+
+def _is_here(other, item):
+    """Whether the reviewed work of another group has been brought into the item's group."""
+    commit = other.meta.get("submitted")
+    return bool(commit) and repo.contains(repo.group_branch(item.meta["group"]), commit)
 
 
 def model_for(item):

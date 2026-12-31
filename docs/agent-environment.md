@@ -618,6 +618,9 @@ scripts are code, so they pass static analysis and the Reviewer like any other.
 - A dependency inside a group is met when the other task has joined the group branch. A dependency on
   another group is met when that group is in `develop`. Without this difference, a group could wait
   for itself forever. `task` also refuses groups that depend on each other in a circle.
+- The Main Agent need not wait for the whole other group: `task bring GROUP OTHER` joins its reviewed
+  work into the group's branch, with all checks. A dependency then counts as soon as its commit is there.
+  The group itself is tested, and so reaches `develop`, only after the other one.
 - If one task on hold blocks a finished group, the Architect may move it to another group, provided
   that nothing in the group depends on it.
 - If `develop` has moved, `task` brings it into the group branch and repeats the checks. A conflict
