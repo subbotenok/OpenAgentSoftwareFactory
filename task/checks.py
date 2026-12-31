@@ -10,6 +10,7 @@ from task import settings as project_settings
 from task.rules import Refused
 
 STEPS = ("format", "lint", "types", "build", "test")
+WITHOUT_BUILDING = STEPS[:3]  # hold for tests alone too; the developer can't correct locked ones
 SHOWN_LINES = 60  # enough of a failing check's output to act on
 SECRET = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----"
@@ -221,6 +222,7 @@ def tdd(item, folder, base, settings):
     if untested:
         missing = ", ".join(f"{item.id} {name}" for name in untested)
         raise Refused(f"no test names {missing}; write {item.id} AC-1, AC-2")
+    commands(folder, settings, steps=WITHOUT_BUILDING)
     # Once code exists, corrected tests may well pass; only the first ones must fail.
     if not item.meta.get("locked"):
         command = settings["commands"].get("test")
