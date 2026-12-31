@@ -329,6 +329,21 @@ def test_corrected_tests_that_pass_go_straight_to_review(project, tdd):
     assert project.status(tdd) == "Ready for Review"
 
 
+def test_corrected_tests_that_fail_say_which_check_failed(project, tdd):
+    write(project.worktree(tdd), failing(tdd))
+    project.do("tdd", "submit", tdd, "--note", "src/log.sh does not exist yet")
+    project.developed(tdd, {"src/log.sh": "true\n"})
+    project.do("reviewer", "claim", tdd)
+    project.do("reviewer", "return", tdd, "--to", "tdd", "--blocking", "AC-1 is half tested")
+    project.do("tdd", "claim", tdd)
+    write(project.worktree(tdd), {"tests/test_more.sh": f"# {tdd} AC-1\necho lost; false\n"})
+    said = project.do("tdd", "submit", tdd, "--note", "one more")
+    assert "Ready for Dev" in said
+    assert "test failed" in said
+    assert "lost" in said
+    assert "test failed" in project.do("main", "show", tdd, "--all")
+
+
 def test_a_developer_adds_a_missing_file_to_the_scope(started):
     task = started.the_task
     note = ("--note", "the build names each file")
