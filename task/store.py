@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -12,6 +13,11 @@ from task.rules import CATEGORIES, Refused
 SLUGS = {name: name.lower().replace(" ", "_") for name in CATEGORIES}
 # A person may close an item with `bd` itself; that must not stop the command for everybody.
 NAMES = {slug: name for name, slug in SLUGS.items()} | {"open": "Open", "closed": "Cancelled"}
+READING = ("list", "show")
+LIST = "task-list.json"  # the last list, shared by all agents
+CHANGED = "task-changed"  # touched after every change
+CLOCKS = 0.05
+FRESH = 60  # seconds; a change made with `bd` itself is seen after that at the latest
 LOST_RACE = 13  # exit code of `bd update` when the --if-status guard no longer holds
 
 
@@ -39,6 +45,9 @@ def _bd(*args, text=None):
         )  # fmt: skip
     except FileNotFoundError:
         raise Refused("Beads (`bd`) is not on the PATH; run setup-factory") from None
+    finally:
+        if args[0] not in READING and (git := repo.root() / ".git").is_dir():
+            (git / CHANGED).touch()
 
 
 def _checked(done):
@@ -58,9 +67,37 @@ def init(prefix=None):
     _checked(_bd("config", "set", "status.custom", statuses))
 
 
+def _listed():
+    """The list as Beads prints it. Beads answers one at a time, and many agents wait and ask."""
+    last = repo.root() / ".git" / LIST
+    if _is_fresh(last):
+        return last.read_text()
+    with repo.lock("list"):
+        if _is_fresh(last):  # another one has fetched it meanwhile
+            return last.read_text()
+        begun = time.time()
+        text = _checked(_bd("list", "--all", "--limit", "0", "--json"))
+        part = last.with_suffix(".part")
+        part.write_text(text)
+        os.utime(part, (begun, begun))  # a change during the fetch makes it old at once
+        part.replace(last)
+        return text
+
+
+def _is_fresh(last):
+    try:
+        begun = last.stat().st_mtime
+    except FileNotFoundError:
+        return False
+    changed = last.with_name(CHANGED)
+    since = changed.stat().st_mtime if changed.exists() else 0
+    # The file system's clock runs a little behind the program's.
+    return since + CLOCKS < begun and time.time() - begun < FRESH
+
+
 def load():
     """Every item by id."""
-    listed = json.loads(_checked(_bd("list", "--all", "--limit", "0", "--json")) or "[]")
+    listed = json.loads(_listed() or "[]")
     return {
         raw["id"]: Item(
             id=raw["id"],
