@@ -10,9 +10,9 @@ from task import sprint, store
 @pytest.fixture
 def ready(project):
     new = project.task(project.epic())
-    project.do("architect", "claim", new)
-    project.do("architect", "edit", new, "--scope", "src")
-    project.do("architect", "route", new, "dev")
+    project.do("developer", "claim", new)
+    project.do("developer", "edit", new, "--scope", "src", "--example", "1 -> 2")
+    project.do("developer", "route", new, "dev")
     return new
 
 
@@ -59,7 +59,7 @@ def test_a_task_not_begun_moves_to_the_next_sprint(project, ready):
     assert other
 
 
-def test_a_begun_task_is_partially_complete_and_goes_to_the_architect(project, ready):
+def test_a_begun_task_is_partially_complete_and_goes_to_analysis(project, ready):
     plan(project, "log")
     worked(project, ready)
     assert "still at work" in project.refuse("main", "sprint", "close")

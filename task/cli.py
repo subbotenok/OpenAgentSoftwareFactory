@@ -19,7 +19,7 @@ from task import (
     waiting,
     work,
 )
-from task.rules import COMMANDS, READING, ROLES, STAGES, WORKERS, Refused
+from task.rules import AUTHORS, COMMANDS, READING, ROLES, STAGES, WORKERS, Refused
 
 WITHOUT_TASKS = ("init", "read", "run")  # they work without the tracker
 
@@ -32,6 +32,17 @@ def init(_items, args):
 
 def _fields(command):
     command.add_argument("--goal")
+    command.add_argument(
+        "--words", action="append", metavar="QUOTE", help="what the user said, word for word"
+    )
+    command.add_argument(
+        "--example", dest="examples", action="append", metavar='"INPUT -> RESULT"',
+        help="repeatable; tests, review and scenarios start from them",
+    )  # fmt: skip
+    command.add_argument(
+        "--author", choices=AUTHORS, help="who leads it from analysis to the end; else developer"
+    )
+    command.add_argument("--like", metavar="ID", help="the task whose result is the pattern")
     command.add_argument(
         "--ac", dest="criteria", action="append", metavar="CRITERION", help="repeatable"
     )
@@ -104,6 +115,10 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
         "--ac", action="append", default=[], nargs=2, metavar=("AC-N", "TEXT"), help="replace AC-N"
     )
     correct.add_argument(
+        "--ex", action="append", default=[], nargs=2, metavar=("EX-N", "TEXT"), help="replace EX-N"
+    )
+    correct.add_argument("--words", action="append", default=[], metavar="QUOTE")
+    correct.add_argument(
         "--back-to", choices=("tdd",), help="the tests are wrong now and have to change first"
     )
     propose = command(
@@ -124,11 +139,15 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     command("cancel", "close a task that won't be done", planning.cancel, "id").add_argument(
         "--note", required=True
     )
-    route = command("route", "finish the analysis and send the task on", planning.route, "id")
-    route.add_argument("to", choices=("tdd", "dev", "devops"))
+    route = command("route", "finish the analysis and go on with the task", work.route, "id")
+    route.add_argument(
+        "to",
+        choices=("dev", "tdd"),
+        help="dev: you go on to the finished work; tdd: another agent writes the tests first",
+    )  # fmt: skip
     route.add_argument("--only", action="append", default=[], metavar="AC-N")
     route.add_argument("--note")
-    command("split", "finish the analysis; the subtasks take over", planning.split, "id")
+    command("split", "finish the analysis; the subtasks take over", work.split, "id")
 
     command("show", "one task with what its next worker needs", views.show, "id").add_argument(
         "--all", action="store_true", help="with every record in full"
@@ -173,7 +192,7 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     command(
         "instructions",
         "what the plugin tells an agent of this role, for a session without the plugin",
-    ).add_argument("of", choices=(*WORKERS, "code-rules"))
+    ).add_argument("of", choices=(*WORKERS, "author", "code-rules"))
     command("about", "licence and origin of this program", views.about)
 
     command("claim", "take a task that is ready for your role", work.claim, "id")
@@ -183,7 +202,7 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     give_back = command("return", "send a task back with findings", work.give_back, "id")
     give_back.add_argument(
         "--to",
-        choices=("dev", "tdd", "architect", "user"),
+        choices=("dev", "tdd", "analysis", "user"),
         help="scenarios go back to QA without it",
     )
     _findings(give_back)

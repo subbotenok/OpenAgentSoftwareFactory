@@ -1,20 +1,17 @@
 """Taking a task and handing it on. Implements: design sections 4 to 7."""
 
-from datetime import UTC, datetime, timedelta
-
-from task import checks, holds, limits, qa, repo, settings, sprint, store, waiting
+from task import checks, holds, limits, planning, qa, repo, settings, sprint, store, waiting
 from task.planning import find
-from task.rules import CLOSED, DEVELOPMENT, QUEUES, Refused, queue_of
+from task.rules import AUTHORS, CLOSED, DEVELOPMENT, QUEUES, Refused, author_of, queue_of, taker
 
-ROUTING_MINUTES = 15  # after a split its Architect still routes the parts
 JOINED = ("Ready for QA", "In QA", "Done", "Cancelled")
 # Where each role's work can go back to (design section 6).
 RETURNS = {
     "In Analysis": ("user",),
-    "In TDD": ("architect",),
-    "In Progress": ("tdd", "architect"),
-    "In Review": ("dev", "tdd", "architect"),
-    "In QA": ("dev", "tdd", "architect"),
+    "In TDD": ("analysis",),
+    "In Progress": ("tdd", "analysis", "user"),
+    "In Review": ("dev", "tdd", "analysis"),
+    "In QA": ("dev", "tdd", "analysis"),
 }
 
 
@@ -22,8 +19,22 @@ def obstacles(items, item):
     """Why a waiting task can't be taken yet."""
     if item.status == "Ready for QA":
         return qa.obstacles(items, item)
-    if item.status not in DEVELOPMENT:
-        return []
+    if item.status == "TODO" and (pattern := items.get(item.meta.get("like"))):
+        # The others are built from it, so it has to be finished and reviewed first.
+        through = pattern.status in JOINED
+        return [] if through else [f"waits for its pattern {pattern.id} ({pattern.status})"]
+    return _not_yet(items, item) if item.status in DEVELOPMENT else []
+
+
+def too_early(items, item):
+    """Why an analysis should wait: its author would have to stop after it, and another one would
+    read everything again. Who wants the analysis alone can still claim it."""
+    analysable = item.status == "TODO" and item.meta.get("group")
+    return _not_yet(items, item) if analysable else []
+
+
+def _not_yet(items, item):
+    """What keeps the work on a task from beginning."""
     found = []
     for other in (items[other_id] for other_id in item.depends):
         same_group = other.meta.get("group") == item.meta["group"]
@@ -58,14 +69,17 @@ def claim(items, args):
     item = find(items, args.id)
     if item.status not in QUEUES:
         raise Refused(f"{item.id} is {item.status}; there is nothing to claim")
-    role, working = QUEUES[item.status]
+    role, working = taker(item), QUEUES[item.status][1]
     if args.role != role:
         raise Refused(f"{item.id} is {item.status}; it waits for: {role}")
     if reasons := obstacles(items, item):
         raise Refused(f"{item.id} {'; '.join(reasons)}")
+    if item.status == "TODO":
+        store.change(item, working, fresh=False)
+        if item.meta.get("like"):
+            waiting.release_pattern(items, item)  # others may take its other followers
+        return f"{item.id} is yours; analyse it, then `route` it and go on with it yourself"
     store.change(item, working)
-    if role == "architect":
-        return f"{item.id} is yours"
     if qa.kind(item) and not qa.is_scenario_work(item):
         return qa.start(store.load(), item.id)
     target = repo.target(item)
@@ -77,11 +91,38 @@ def claim(items, args):
     return said
 
 
+def route(items, args):
+    """Finish the analysis; whoever did it goes on at once, because they know the task."""
+    waiting.keep(args.id, args.role)  # so that nobody else is started for it in between
+    try:
+        said = planning.route(items, args)
+        items = store.load()
+        if args.to == "tdd":
+            return (
+                f"{said}\nAnother agent writes the tests; now: task --as {args.role} wait {args.id}"
+            )
+        if reasons := obstacles(items, items[args.id]):
+            return f"{said}\nIt can't begin yet: {'; '.join(reasons)}. End with your report"
+        return f"{said}\n{claim(items, args)}"
+    finally:
+        waiting.release(args.id, args.role)
+
+
+def split(items, args):
+    """The parts are led side by side, each by its own role; one is for whoever made the cut."""
+    said = planning.split(items, args)
+    parts = [item for item in items.values() if item.parent == args.id]
+    if not (mine := sorted(part.id for part in parts if author_of(part) == args.role)):
+        return f"{said}. Others lead them; end with your report"
+    waiting.keep(mine[0], args.role)
+    return f"{said}. Others take the rest; go on with one: task --as {args.role} claim {mine[0]}"
+
+
 def _claimed(items, args):
     item = find(items, args.id)
     if item.status not in RETURNS:
         raise Refused(f"{item.id} is {item.status}; nobody is working on it")
-    role = QUEUES[queue_of(item)][0]
+    role = taker(item)
     if args.role not in (role, "main"):
         raise Refused(f"{item.id} is {item.status}; it is with: {role}")
     return item
@@ -187,7 +228,7 @@ def _findings(args):
 
 def give_back(items, args):
     item = find(items, args.id)
-    from_queue = args.role == "main" and item.status in DEVELOPMENT and args.to == "architect"
+    from_queue = args.role == "main" and item.status in DEVELOPMENT and args.to == "analysis"
     item = item if from_queue else _claimed(items, args)
     if not args.blocking and not args.repeat:
         raise Refused("only blocking findings return a task: --blocking or --repeat")
@@ -203,10 +244,11 @@ def give_back(items, args):
         return _ask_user(item, args)
     if item.status == "In QA":
         qa.stop_test(items, item)
-    if args.to == "architect":
+    if args.to == "analysis":
         records = store.record(item, args.role, "returned", findings=_findings(args))
-        store.change(item, "TODO", records=records)
-        return f"{item.id} goes back to the Architect"
+        # Who only asks about the task gets its author's answer. Who doubts the way needs new eyes.
+        store.change(item, "TODO", records=records, fresh=args.role not in (*AUTHORS, "tdd"))
+        return f"{item.id} goes back to analysis"
     return _send_back(item, args.role, args.to, _findings(args))
 
 
@@ -221,16 +263,18 @@ def _send_back(item, role, to, findings, *, counts=True):
     repeated = any(finding["kind"] == "repeat" for finding in findings)
     if repeated or (level == 0 and returns >= 2):  # noqa: PLR2004
         level += 1
-    # Levels: 0 Sonnet, 1 Opus, 2 the Architect, 3 the user.
+    # Levels: 0 Sonnet, 1 Opus, 2 a new analysis, 3 the user.
     status = "Ready for TDD" if to == "tdd" and item.meta.get("tdd") else item.meta["lane"]
     if repeated and level > 1:
         status = "TODO" if level < 3 else "User Refinement Needed"  # noqa: PLR2004
     why = limits.reached(item, returning=True) if counts and status != "TODO" else ""
     if why and status != "User Refinement Needed":
         status = "TODO"
-        why = f"{why} since the Architect sent it on: the way is wrong, not only the last repair"
+        why = f"{why} since its analysis: the way is wrong, not only the last repair"
     records = store.record(item, role, "returned", findings=findings, note=why)
-    store.change(item, status, records=records, returns=returns, level=level)
+    store.change(
+        item, status, records=records, returns=returns, level=level, fresh=status == "TODO"
+    )
     said = f"{item.id} is {status}, with {len(findings)} findings"
     return f"{said}; it {why}" if why else said
 
@@ -264,21 +308,16 @@ def startable(items):
     waiting_items = [
         i for i in items.values()
         if i.status in order and not waiting.kept(i) and not obstacles(items, i)
-        and not _being_split(items, i)
+        and not _being_split(items, i) and not too_early(items, i)
     ]  # fmt: skip
     return sorted(waiting_items, key=lambda item: (order.index(item.status), qa.rank(item)))
 
 
 def _being_split(items, item):
-    """Its Architect is still at work: on the whole, or routing the parts after the split."""
+    """Its author is still cutting the whole."""
     parent = items.get(item.parent)
-    if item.status != "TODO" or parent is None or item.meta.get("records"):
-        return False
-    if parent.status != "Split":
-        return parent.status == "In Analysis"
-    split = datetime.fromisoformat(parent.meta["records"][-1]["at"])
-    return datetime.now(UTC) - split < timedelta(minutes=ROUTING_MINUTES)
+    return item.status == "TODO" and bool(parent) and parent.status == "In Analysis"
 
 
 def row(item):
-    return f"{item.id}  {QUEUES[item.status][0]}  {model_for(item)}  {item.title}"
+    return f"{item.id}  {taker(item)}  {model_for(item)}  {item.title}"

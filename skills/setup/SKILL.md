@@ -30,7 +30,7 @@ Ask a few questions at a time, each with your proposal. You need to know:
 |---|---|
 | The goal, the users and what is out of scope | without this nobody can judge whether a task serves the project |
 | Which commands check the code: format, lint, types, build, test | they run on every submission; a missing one is reported as absent |
-| Where TDD makes sense | usually logic yes, layout no |
+| In which files a mistake loses or falsifies data or opens a door (`guarded`) | there another agent than the author writes the tests first; name few |
 | Where the product can be deployed for tests | QA uses real deployments, one user at a time |
 | The language for reports to the user | the user reads them often |
 | What must never enter the repository | personal data, secrets, material under someone else's copyright |

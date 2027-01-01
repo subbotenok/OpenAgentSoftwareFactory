@@ -37,24 +37,28 @@ STAGES = {
 CLOSED = ("Done", "Cancelled")
 BEFORE_ROUTING = ("Draft", "TODO", "In Analysis", "User Refinement Needed")
 
-# Queue: (role that takes from it, status while that role works)
+# Queue: (role that takes from it, status while that role works). "author": see `taker`
 QUEUES = {
     "Ready for QA": ("qa", "In QA"),
     "Ready for Review": ("reviewer", "In Review"),
-    "Ready for Dev": ("developer", "In Progress"),
-    "Ready for DevOps": ("devops", "In Progress"),
+    "Ready for Dev": ("author", "In Progress"),
+    "Ready for DevOps": ("author", "In Progress"),
     "Ready for TDD": ("tdd", "In TDD"),
-    "TODO": ("architect", "In Analysis"),
+    "TODO": ("author", "In Analysis"),
 }
 DEVELOPMENT = ("Ready for TDD", "Ready for Dev", "Ready for DevOps")
 
-WORKERS = ("architect", "tdd", "developer", "devops", "reviewer", "qa")
+# Each leads a task of its own kind from the analysis to the finished work, side by side with the
+# others and never one after the other on the same task: what isn't handed over can't be understood
+# in two ways. The Reviewer and QA stay apart, so that somebody still could.
+AUTHORS = ("architect", "developer", "devops")
+WORKERS = (*AUTHORS, "tdd", "reviewer", "qa")
 ROLES = ("main", *WORKERS)
 COMMANDS = {
     "init": ("main",),
-    "add": ("main", "architect", "qa"),
-    "edit": ("main", "architect"),
-    "correct": ("main", "architect", "tdd", "developer", "devops"),
+    "add": ("main", *AUTHORS, "qa"),
+    "edit": ("main", *AUTHORS),
+    "correct": ("main", *AUTHORS, "tdd"),
     "instructions": ROLES,
     "propose": ROLES,
     "approve": ("main",),
@@ -66,12 +70,12 @@ COMMANDS = {
     "board": ROLES,
     "stats": ROLES,
     "read": ROLES,
-    "wait": ("main", "developer", "devops", "reviewer", "qa"),
+    "wait": ("main", *AUTHORS, "reviewer", "qa"),
     "claim": WORKERS,
     "unclaim": ROLES,
-    "route": ("architect",),
-    "split": ("architect",),
-    "submit": ("tdd", "developer", "devops", "qa"),
+    "route": AUTHORS,
+    "split": AUTHORS,
+    "submit": ("tdd", *AUTHORS, "qa"),
     "pass": ("reviewer", "qa"),
     "return": ROLES,
     "hold": WORKERS,
@@ -79,7 +83,7 @@ COMMANDS = {
     "sprint": ("main",),
     "bring": ("main",),
     "run": ROLES,
-    "env": ("qa", "developer", "devops", "main"),
+    "env": ("qa", *AUTHORS, "main"),
     "publish": ("main",),
 }
 READING = (
@@ -99,3 +103,15 @@ def queue_of(item):
     if item.status == "In Progress":
         return item.meta["lane"]
     return next(queue for queue, (_, working) in QUEUES.items() if working == item.status)
+
+
+def author_of(item):
+    """Which of the parallel roles leads this task."""
+    old = "devops" if item.meta.get("lane") == "Ready for DevOps" else "developer"
+    return item.meta.get("author") or old
+
+
+def taker(item):
+    """The role that takes this task from its queue, or has taken it."""
+    role = QUEUES[queue_of(item) if item.status not in QUEUES else item.status][0]
+    return author_of(item) if role == "author" else role

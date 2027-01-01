@@ -13,7 +13,7 @@ find. `task show ID` says which kind of entry you have (`Qa:`).
 
 ## Writing scenarios (`scenarios`, `upkeep`)
 
-Write from the requirements and criteria, not from the code: a scenario taken from the code calls its mistakes
+Write from the user's words, the examples and the criteria, not from the code: a scenario taken from the code calls its mistakes
 right. One scenario is one Markdown file:
 
 ```markdown
@@ -26,7 +26,7 @@ Covers: LOG-3, log-a3f8.2 AC-3
 Expected: the second computer says who is writing, and its mark is not stored.
 ```
 
-- Together they name every criterion of the group.
+- Together they name every criterion of the group. Begin with the examples: played as a user would, with the same values.
 - At the stage MVP: the normal way from end to end, in few scenarios. At "full" also the wrong input, interruption and
   repetition that users meet often. Rare cases only at "polish".
 - If the project has a prototype, one scenario of the group compares the visible result with it, side by side.
@@ -63,7 +63,7 @@ Commit, `task --as qa submit ID`, and wait if it goes to review. For scripts it 
 5. Free the environment, then finish:
    - `pass ID --note "scenarios run, where the proof is"` if everything passed.
    - `return TASK --to dev --blocking "AC-3: did X, expected Y, saw Z"` names the task at fault, not the entry;
-     `--to architect` if the criterion is wrong. For a regression test return the entry; each defect becomes a task.
+     `--to analysis` if the criterion is wrong. For a regression test return the entry; each defect becomes a task.
    - `hold ID --until "user:THE STEPS AND WHAT TO LOOK FOR"` for what needs a person, after all the others.
    - What you couldn't run is not a pass: say which and why, and `unclaim` the entry.
 

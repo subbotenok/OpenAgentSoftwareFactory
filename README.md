@@ -4,22 +4,25 @@ An open environment in which AI agents build software, from the first idea to a 
 what is built and released. Agents analyse, write tests, implement, review and test it task by task.
 
 ```
-  you + Main Agent --> Architect --> TDD --> Developer --> Reviewer --> QA --> develop --> you --> main
-      goals            criteria     failing   code and      one strong   real    automatic   approve
-                       and scope    tests     checks        reviewer     use                 releases
+  you + Main Agent --> one author per task --> Reviewer --> QA --> develop --> you --> main
+      goals, your      architect, developer    one fresh    real    automatic   approve
+      own words        or DevOps: examples,    reader       use                 releases
+                       tests and the work
 ```
 
 - **Rules are enforced by a program, not by hope.** The `task` command checks every step: who may do it,
   whether the tests really fail first and pass later, and whether the change stays in its scope.
+- **Nothing is lost in handovers.** One agent takes a task from its analysis to the finished work, and your own words and concrete
+  examples stand in it. Where a mistake would lose or falsify data, another agent writes the tests first.
 - **What a tool can check, no agent checks.** The reviewer sees what the tools have proved, and a report of changed lines
   that no test protects.
 - **Every requirement can be found** in the code, tests and scenarios by its number.
 - **For any language or technology.** A project names its own commands and rules.
 - **It improves by measurement.** Changes to the agents are adopted only if a comparison shows a gain.
 
-**Status: early.** Eleven sprints of a real project, FreeBallroomComp, have gone through all roles with the `task`
-command and the role instructions. The plugin as a whole, with its hook, hasn't been run in Claude Code yet: there
-the agents got their instructions from files.
+**Status: early.** Eleven sprints of a real project, FreeBallroomComp, were built with versions before 0.2.
+That one author leads a task is new in 0.2 and hasn't been measured yet. The plugin as
+a whole, with its hook, hasn't been run in Claude Code yet: there the agents got their instructions from files.
 
 ## Requirements
 

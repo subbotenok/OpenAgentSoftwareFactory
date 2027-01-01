@@ -1,7 +1,7 @@
 """How often a task came back and how long it was worked on. Implements: design section 6.
 
-Both count from the last time an Architect sent the task on. At the limit the way is wrong, not the
-last repair, so the task goes back to the Architect.
+Both count from the end of the last analysis. At the limit the way is wrong, not the last repair, so
+the task is analysed again, by another author.
 """
 
 from datetime import UTC, datetime
@@ -13,7 +13,7 @@ AT_WORK = ("In TDD", "In Progress", "In Review")
 
 
 def since_routing(item):
-    """Returns and minutes of work since the Architect sent the task on."""
+    """Returns and minutes of work since the last analysis."""
     meta = item.meta
     rounds = meta.get("returns", 0) - meta.get("returns_before", 0)
     return rounds, total_minutes(item) - meta.get("minutes_before", 0)
@@ -27,7 +27,7 @@ def total_minutes(item):
 
 
 def start_anew(item):
-    """What is stored when an Architect sends the task on: it gets its full measure again."""
+    """What is stored when an analysis ends: the task gets its full measure again."""
     return {
         "returns_before": item.meta.get("returns", 0),
         "minutes_before": round(total_minutes(item)),
@@ -35,7 +35,7 @@ def start_anew(item):
 
 
 def reached(item, *, returning=False):
-    """Why the task belongs with the Architect, or nothing. A return just being made counts."""
+    """Why the task needs a new analysis, or nothing. A return just being made counts."""
     limits = settings.load()["limits"]
     rounds, minutes = since_routing(item)
     rounds += returning
@@ -49,7 +49,7 @@ def reached(item, *, returning=False):
 
 def line(item):
     rounds, minutes = since_routing(item)
-    return f"{minutes:.0f} minutes of work, {rounds} returns since the Architect sent it on"
+    return f"{minutes:.0f} minutes of work, {rounds} returns since its analysis"
 
 
 def halfway(items):
@@ -68,10 +68,10 @@ def halfway(items):
 
 
 def too_long(items):
-    """Tasks in work that should go to the Architect now, without waiting for the next return."""
+    """Tasks in work that should be analysed anew now, without waiting for the next return."""
     return [
         f"{item.id} {why}, now {item.status}: look at it, and if it isn't about to end, "
-        f'task --as main return {item.id} --to architect --blocking "WHY"'
+        f'task --as main return {item.id} --to analysis --blocking "WHY"'
         for item in items.values()
         if item.status in AT_WORK and (why := reached(item))
     ]

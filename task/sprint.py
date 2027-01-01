@@ -83,9 +83,9 @@ def close(items, args):
         raise Refused(f"not begun and unfinished in this sprint: {', '.join(unknown)}")
     for name, item in begun.items():
         note = f"partially complete at the end of sprint {now.id}: {why[name]}"
-        # The Architect analyses it before anybody goes on.
+        # It is analysed before anybody goes on.
         store.change(
-            item, "TODO", partly=why[name], carried=True,
+            item, "TODO", partly=why[name], carried=True, fresh=True,
             records=store.record(item, "main", "partially complete", note=note),
         )  # fmt: skip
     for item in left:
@@ -94,7 +94,7 @@ def close(items, args):
     store.change(now, "Done", left=[item.id for item in left], partly=why)
     lines = [f"{now.id} closed"]
     if begun:
-        lines.append(f"partially complete, to the Architect: {', '.join(begun)}")
+        lines.append(f"partially complete, to be analysed: {', '.join(begun)}")
     if rest := [item.id for item in left if item.id not in begun]:
         lines.append(f"moved to the next sprint: {', '.join(rest)}")
     return "\n".join(lines)

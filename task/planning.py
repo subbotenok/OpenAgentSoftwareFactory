@@ -1,12 +1,14 @@
-"""From an idea to a routed task. Implements: design sections 3, 4 and 8 (the Architect)."""
+"""From an idea to a routed task. Implements: design sections 3, 4 and 8 (the analysis)."""
 
 import re
 
-from task import documents, limits, qa, repo, settings, store
-from task.rules import BEFORE_ROUTING, CLOSED, Refused
+from task import checks, documents, limits, qa, repo, settings, store
+from task.rules import AUTHORS, BEFORE_ROUTING, CLOSED, Refused, author_of
 
-LANES = {"dev": "Ready for Dev", "devops": "Ready for DevOps"}
-FIELDS = ("goal", "criteria", "requirements", "scope", "out", "links", "group", "complex", "stage")
+FIELDS = (
+    "goal", "words", "criteria", "examples", "requirements", "scope", "out", "links", "like",
+    "group", "complex", "stage", "author",
+)  # fmt: skip
 
 
 def find(items, task_id):
@@ -28,7 +30,11 @@ def stage_of(items, item):
     return item.meta["stage"] if item else None
 
 
-def _given(args):
+def _given(items, args):
+    if args.words and args.role != "main":
+        raise Refused("--words is what the user said; only the Main Agent hears that")
+    if args.like and find(items, args.like).meta.get("like"):
+        raise Refused(f"{args.like} follows a pattern itself; name that one")
     return {name: getattr(args, name) for name in FIELDS if getattr(args, name)}
 
 
@@ -36,10 +42,10 @@ def add(items, args):
     if args.epic:
         if args.role != "main":
             raise Refused("only the Main Agent adds epics")
-        return store.create(args.title, "Open", kind="epic", **_given(args))
+        return store.create(args.title, "Open", kind="epic", **_given(items, args))
     if args.role == "qa":
         return qa.add_upkeep(args)
-    meta = _given(args)
+    meta = _given(items, args)
     parent = find(items, args.parent) if args.parent else None
     if parent is None or parent.kind == "epic":
         if args.role != "main":
@@ -59,12 +65,12 @@ def add(items, args):
     )  # fmt: skip
 
 
-def _criterion(item, name):
-    number = re.fullmatch(r"AC-(\d+)", name)
-    criteria = item.meta.get("criteria", [])
-    if not number or not 1 <= int(number[1]) <= len(criteria):
-        raise Refused(f"{item.id} has no criterion {name}")
-    return criteria[int(number[1]) - 1]
+def _criterion(item, name, kind="criteria", letters="AC"):
+    number = re.fullmatch(rf"{letters}-(\d+)", name)
+    texts = item.meta.get(kind, [])
+    if not number or not 1 <= int(number[1]) <= len(texts):
+        raise Refused(f"{item.id} has no {name}")
+    return texts[int(number[1]) - 1]
 
 
 def propose(items, args):
@@ -76,47 +82,77 @@ def propose(items, args):
 
 def edit(items, args):
     item = find(items, args.id)
-    allowed = ("In Analysis",) if args.role == "architect" else ("Draft", "TODO", "Open")
+    allowed = ("In Analysis",) if args.role in AUTHORS else ("Draft", "TODO", "Open")
     parent = items.get(item.parent)
     part = item.status == "TODO" and parent and parent.status == "In Analysis"
     if item.status not in allowed and not part:
         raise Refused(f"{item.id} is {item.status}; you may edit: {', '.join(allowed)}")
+    if item.status == "In Analysis":
+        _is_led_by(item, args.role)
+    if args.like == item.id:
+        raise Refused("a task can't be its own pattern")
     for link in args.links or ():
         documents.check_link(link)
-    store.change(item, title=args.title, **_given(args))
+    other = item.status == "In Analysis" and args.author and args.author != args.role
+    store.change(item, "TODO" if other else None, title=args.title, **_given(items, args))
     store.depend(item, args.depends)
     if args.group:
         qa.settle(item)  # the group it leaves may be empty now
-    return f"{item.id} changed"
+    return f"{item.id} changed" + (f"; it waits for a {args.author} now, so end" if other else "")
 
 
 def correct(items, args):
     """What is learned after routing reaches the next agent. A new criterion replaces the old one,
-    whose text goes into the record, so that nobody works by an outdated one."""
+    whose text goes into the record, so that nobody works by an outdated one. Tests and code that
+    were made for the old one go back with it: a decision that stands in a note only is overlooked.
+    """
     item = find(items, args.id)
     if item.status in (*BEFORE_ROUTING, *CLOSED):
         raise Refused(f"{item.id} is {item.status}; only routed, open tasks are corrected")
-    if args.role not in ("main", "architect"):
-        if args.ac or args.back_to or args.depends or not args.scope:
+    if args.role != "main":
+        if _decides(args) or args.back_to or args.depends or args.words or not args.scope:
             raise Refused("you may only add files to the scope: --scope; return the task for more")
         if item.status not in ("In TDD", "In Progress"):
             raise Refused(f"{item.id} is {item.status}; it is not with you")
-    criteria, note = list(item.meta.get("criteria", [])), args.note
-    for name, text in args.ac:
-        note += f"\n{name} was: {_criterion(item, name)}"
-        criteria[int(name.removeprefix("AC-")) - 1] = text
+        if not item.meta.get("tdd"):
+            _check_guarded(item, args.scope)
+    note, texts = args.note, {}
+    for kind, letters, given in (("criteria", "AC", args.ac), ("examples", "EX", args.ex)):
+        texts[kind] = list(item.meta.get(kind, []))
+        for name, text in given:
+            note += f"\n{name} was: {_criterion(item, name, kind, letters)}"
+            texts[kind][int(name.partition("-")[2]) - 1] = text
     records = store.record(item, args.role, "corrected", note=note)
     scope = [*item.meta.get("scope", []), *args.scope]
-    status = item.status
-    if args.back_to:
-        if item.status not in ("Ready for Dev", "Ready for DevOps") or not item.meta.get("tdd"):
-            raise Refused(
-                f"{item.id} is {item.status}; only a task with tests that waits goes back"
-            )
-        status = "Ready for TDD"
-    store.change(item, status, records=records, scope=scope, criteria=criteria)
+    words = [*item.meta.get("words", []), *args.words]
+    status = _status_after(item, args)
+    store.change(item, status, records=records, scope=scope, words=words, **texts)
     store.depend(item, args.depends)
-    return f"{item.id} corrected; it is {status}"
+    said = f"{item.id} corrected; it is {status}"
+    if not (_decides(args) or args.scope or args.depends or args.back_to):
+        said += (
+            "\nIf this note decides what is wanted, change the criterion or example too: --ac, --ex"
+        )
+    return said
+
+
+def _decides(args):
+    return args.ac or args.ex
+
+
+def _status_after(item, args):
+    """Where a corrected task goes on: with the tests, with the code, or where it is."""
+    routed = ("Ready for Dev", "Ready for DevOps", "In Progress", "Ready for Review", "In Review")
+    if args.back_to:
+        if item.status not in routed or not item.meta.get("tdd"):
+            raise Refused(f"{item.id} is {item.status}; only a task with tests by TDD goes back")
+        return "Ready for TDD"
+    if _decides(args) and item.status in routed:
+        if item.meta.get("locked"):
+            raise Refused(f"the tests of {item.id} say the old thing: add --back-to tdd")
+        if item.status.endswith("Review"):
+            return item.meta["lane"]  # the code says the old thing
+    return item.status
 
 
 def approve(items, args):
@@ -147,7 +183,7 @@ def answer(items, args):
         raise Refused(f"{item.id} is {item.status}; it has no open question")
     records = store.record(item, args.role, "answered", note=args.note)
     store.change(item, "TODO", records=records, level=min(1, item.meta.get("level", 0)))
-    return f"{item.id} goes back to the Architect"
+    return f"{item.id} goes back to analysis"
 
 
 def cancel(items, args):
@@ -164,8 +200,10 @@ def cancel(items, args):
 
 def route(items, args):
     """Finish the analysis. Everything the later roles rely on must be there."""
-    item = _in_analysis(items, args.id)
-    missing = [name for name in ("criteria", "scope", "group") if not item.meta.get(name)]
+    item = _in_analysis(items, args)
+    missing = [
+        name for name in ("criteria", "examples", "scope", "group") if not item.meta.get(name)
+    ]
     if missing:
         raise Refused(f"{item.id} still needs: {', '.join(missing)}")
     if stage_of(items, item) == "layout":
@@ -181,10 +219,12 @@ def route(items, args):
         for name in args.only:
             _criterion(item, name)
         meta["tdd"] = args.only or names
+    else:
+        _check_guarded(item, item.meta["scope"])
+    lane = "Ready for DevOps" if author_of(item) == "devops" else "Ready for Dev"
     qa.check_group_is_open(items, item.meta["group"])
     store.change(
-        item, "Ready for TDD" if args.to == "tdd" else LANES[args.to],
-        lane=LANES.get(args.to, "Ready for Dev"),
+        item, "Ready for TDD" if args.to == "tdd" else lane, lane=lane,
         records=store.record(item, args.role, f"routed to {args.to}", note=args.note),
         **limits.start_anew(item), **meta,
     )  # fmt: skip
@@ -193,11 +233,31 @@ def route(items, args):
     return f"{item.id} is ready for {args.to}; QA has entries for group {item.meta['group']}"
 
 
-def _in_analysis(items, task_id):
-    item = find(items, task_id)
+def _in_analysis(items, args):
+    item = find(items, args.id)
     if item.status != "In Analysis":
         raise Refused(f"{item.id} is {item.status}, not In Analysis")
+    _is_led_by(item, args.role)
     return item
+
+
+def _is_led_by(item, role):
+    if role != "main" and author_of(item) != role:
+        raise Refused(f"{item.id} is with: {author_of(item)}")
+
+
+def _check_guarded(item, scope):
+    """Where a mistake loses or falsifies data, somebody else writes the tests (section 8)."""
+    places = settings.load()["paths"]["guarded"]
+    touched = [
+        path for path in scope
+        if checks.under(path, places) or any(checks.under(place, [path]) for place in places)
+    ]  # fmt: skip
+    if touched:
+        raise Refused(
+            f"{', '.join(touched)} is or holds a guarded place ({', '.join(places)}), where "
+            f"another agent writes the tests: route {item.id} tdd, or narrow the scope"
+        )
 
 
 def _check_requirements(item):
@@ -227,7 +287,7 @@ def _check_circle(items, start):
 
 
 def split(items, args):
-    item = _in_analysis(items, args.id)
+    item = _in_analysis(items, args)
     children = [child for child in items.values() if child.parent == item.id]
     covered = {name for child in children for name in child.meta.get("covers", ())}
     names = [f"AC-{n}" for n in range(1, len(item.meta.get("criteria", [])) + 1)]
