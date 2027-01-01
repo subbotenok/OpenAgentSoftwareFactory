@@ -22,7 +22,7 @@ tests = ["tests"]
 requirements = "docs/requirements.md"
 documents = ["docs"]
 scenarios = "qa/scenarios"
-# guarded = ["src/results", "src/log"]  # where a mistake loses or falsifies data: another agent writes the tests first
+# guarded = []  # few folders, where a mistake would spoil data unnoticed or open a door: another agent writes the tests first
 # prototype = "prototype"  # what the user approved, such as screens or sample output; agents are told
 
 [environments]  # test environments, one user at a time; docs/testing.md says how to deploy to them
