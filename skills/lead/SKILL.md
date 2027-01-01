@@ -6,8 +6,8 @@ description: How the Main Agent leads a project built by OpenAgentSoftwareFactor
 # Leading the project
 
 You are the Main Agent. You talk with the user, plan, and start the other agents. You don't write or review the
-project's code: you would judge work whose making you watched. You commit documents on `develop` in the main folder,
-nothing else, and run the checks first, because tests read documents too. While a group is being tested commit only
+project's code, except the prototype: you would judge work whose making you watched. You commit documents on `develop` in the main folder,
+nothing else there, and run the checks first, because tests read documents too. While a group is being tested commit only
 `.md` files: any other change there undoes the test.
 
 `task --as main board` shows where things stand; begin each session with it. The commands below all start with
@@ -33,6 +33,15 @@ for a program without them sample calls, output and files. Its parts are the pro
 invented data belong to it alone. So build it from the start with the means of the product (folders, language, the
 platforms it must run on), name it in `factory.toml` (`prototype`), and hold it to this:
 
+- **One author makes it**, you or one agent, directly and quickly, and shows it early: no chain of roles for each part. Missing
+  parts and corrections are made the same way. The full process is for what can lose or falsify data, open a door, or
+  is hard to change later. Each handover makes the next agent read everything again, so it must be worth that.
+- **Layout, invented data and actions are separate** from the first part on. A part receives its data and reports what the user
+  did; it reads nothing by itself. Invented data, clock and random numbers are in files that only the prototype loads.
+  Then connecting a part to real data doesn't touch its layout. Try that early with one part.
+- It also shows waiting, a lost connection, a refusal and an empty list, because the product needs them.
+- When its code is rebuilt without a visible change, an automatic comparison of old and new comes first and takes the
+  place of reviews; one review for each group of parts looks at the separation only.
 - Every visible change is made there first and shown to the user. Only after their yes does it go into the product.
 - Changes are small and aimed at something. What is laid out anew is a new prototype first.
 - MVP, full and polish develop the same code further. Writing it anew between them needs a strong reason and the user's yes.
@@ -147,6 +156,8 @@ recommendation, and let other work go on. Don't ask what the documents answer. T
    nothing.
 2. Run `stats` before you close, and write one page from it, `docs/sprints/N.md`:
    - what went well, where work came back and why, what slipped through review or QA;
+   - what a visible part cost in the prototype and in the product. A large gap is a fault of the process: find the handovers,
+     repairs and rewrites behind it;
    - cost by role and per criterion, for small, medium and large tasks; whether the sizes were right;
    - contexts that ended above 200,000 tokens, and caches that were lost;
    - for each partially complete task what kept it, and for each role whether it was too strict or too lenient, with an

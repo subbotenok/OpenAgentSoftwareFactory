@@ -139,6 +139,10 @@ had been written from scratch and looked much poorer than the prototype they had
 - The prototype shows what the user sees in the current version, with invented data: screens, or for a program without them
   sample calls, output and files. Its parts are the same files as the product's; only the scripts with invented data
   are its own.
+- One author makes and changes it directly, without a chain of roles (owner, 2027-01-01: the gap between the cost of the
+  prototype and of the product was too large). The full process is for what can lose or falsify data.
+- Layout, invented data and actions are separate files, so that a part is connected to real data without touching its
+  layout. A rebuild without a visible change is checked by an automatic comparison of old and new.
 - A visible change is made there first, as a small and aimed one, and goes into the product after the owner's yes. What
   is laid out anew is a new prototype first.
 - Alpha, beta and what follows develop the same code. Writing it anew between them needs a very strong reason.
