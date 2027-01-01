@@ -53,8 +53,8 @@ Commit, `task --as qa submit ID`, and wait if it goes to review. For scripts it 
    environment is no failed test: `unclaim ID --note "…"` and propose its repair.
 2. In the folder that `claim` printed, `task run --for ID` keeps the proof and runs the runnable scenarios of the group, for a
    regression test all of them, prints only failures and names those left for you. Carry these out, and those near the
-   change; for a regression test also each success criterion of the epic. The project's checks have run already; don't
-   repeat them, nor what `task run` has passed.
+   change; for a regression test also each success criterion of the epic. The project's whole suite has run at `claim`; don't
+   repeat it, nor what `task run` has passed.
 3. For each scenario note what you did, expected and saw, and keep the proof in `.worktrees/proof/ID/` of the main
    folder. If something fails, repeat it once and find the smallest way to show it.
 4. A scenario that is wrong is corrected and committed; then `unclaim` and `claim` again, because the tested commit

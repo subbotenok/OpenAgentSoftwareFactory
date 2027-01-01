@@ -8,7 +8,7 @@ import json
 import time
 from datetime import UTC, datetime
 
-from task import repo, settings, store, views, work
+from task import limits, repo, settings, store, views, work
 from task.planning import find
 from task.rules import QUEUES, Refused
 
@@ -16,6 +16,7 @@ ONE_WAIT = 170  # seconds; after 180 Claude Code moves a command to the backgrou
 PAUSE = 5
 STILL_THERE = 330  # an agent between two waits still counts as waiting
 OFFERS = "task-offered.json"
+SLOW = "task-too-long.json"
 MAIN_WAITS = 7200
 STARTING = 300  # an agent just started needs this long at most until it claims its task
 # Where a task can be while the role that handed it on may still be needed.
@@ -98,6 +99,8 @@ def _next_start():
         offered = json.loads(place.read_text()) if place.exists() else {}
         now = {item.id: f"{item.status} {len(item.meta.get('records', []))}"
                for item in work.startable(items)}  # fmt: skip
+        if slow := _newly_too_long(items):
+            return "\n".join(["too long:", *slow])
         new = [items[name] for name in now if offered.get(name) != now[name]]
         if new:
             place.write_text(json.dumps(now))
@@ -108,6 +111,15 @@ def _next_start():
             return f"nothing new to start, and no agent works or waits{unclaimed}"
         time.sleep(PAUSE)
     return "nothing to start for two hours; look at the board"
+
+
+def _newly_too_long(items):
+    """Each task once: whoever decides to let it go on isn't asked again."""
+    place = repo.root() / ".git" / SLOW
+    named = json.loads(place.read_text()) if place.exists() else []
+    slow = {text.split()[0]: text for text in limits.too_long(items)}
+    place.write_text(json.dumps([*slow]))
+    return [text for name, text in slow.items() if name not in named]
 
 
 def _moving(items, item):

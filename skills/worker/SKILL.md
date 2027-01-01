@@ -17,6 +17,12 @@ A feature goes through four stages: **layout**, **MVP**, **full** (the normal wa
 instructions, the stage wins: what belongs to a later stage is a proposal, never a criterion, a finding or extra code.
 Only what would force a rewrite later is done right from the start.
 
+## Test little, then everything once
+
+At each submission the project runs the short selection that `test` in `factory.toml` names. The whole suite (`full_test`)
+and everything slow, such as further browsers, load and random cases, belong to the test of the group. Don't run them
+for a single task "to be sure".
+
 ## Read little
 
 Every step pays again for all that you have read, so read what the task needs and nothing "to be sure".

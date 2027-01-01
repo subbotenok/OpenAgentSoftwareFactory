@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from task import checks, holds, qa, repo, settings, sprint, store, waiting
+from task import checks, holds, limits, qa, repo, settings, sprint, store, waiting
 from task.planning import find
 from task.rules import CLOSED, DEVELOPMENT, QUEUES, Refused, queue_of
 
@@ -136,7 +136,7 @@ def _submit_tests(item, args, folder, base):
     # Corrected tests that pass leave the developer nothing to do.
     failure = ""
     if again and item.meta.get("submitted"):
-        results, failure = checks.passing(folder)
+        results, failure = checks.passing(folder, base)
         if results:
             facts = checks.facts(item, folder, base, results)
             store.change(
@@ -160,7 +160,10 @@ def give_pass(items, args):
     if repo.head(cwd=folder) != item.meta["submitted"]:
         raise Refused(f"{item.id} has moved since it was submitted; the review doesn't count")
     if problem := checks.join(folder, target):
-        said = _send_back(item, args.role, "dev", [{"kind": "blocking", "text": problem}])
+        # Another task's work is in the way, so it says nothing about this one.
+        said = _send_back(
+            item, args.role, "dev", [{"kind": "blocking", "text": problem}], counts=False
+        )
         return f"{said}: {problem}"
     records = store.record(
         item, args.role, "passed with remarks" if args.minor else "passed",
@@ -181,7 +184,9 @@ def _findings(args):
 
 
 def give_back(items, args):
-    item = _claimed(items, args)
+    item = find(items, args.id)
+    from_queue = args.role == "main" and item.status in DEVELOPMENT and args.to == "architect"
+    item = item if from_queue else _claimed(items, args)
     if not args.blocking and not args.repeat:
         raise Refused("only blocking findings return a task: --blocking or --repeat")
     if item.status == "In QA" and qa.kind(item):
@@ -190,7 +195,7 @@ def give_back(items, args):
         raise Refused("return the task at fault, or give the entry back: unclaim ID --note WHY")
     if qa.kind(item):  # scenarios in review have only one author
         args.to = "dev"
-    if args.to not in RETURNS[item.status]:
+    if not from_queue and args.to not in RETURNS[item.status]:
         raise Refused(f"from {item.status} a task can go to: {', '.join(RETURNS[item.status])}")
     if args.to == "user":
         return _ask_user(item, args)
@@ -203,14 +208,14 @@ def give_back(items, args):
     return _send_back(item, args.role, args.to, _findings(args))
 
 
-def _send_back(item, role, to, findings):
+def _send_back(item, role, to, findings, *, counts=True):
     """Return a task for more work, with more help each time it is stuck (design section 6)."""
     if qa.kind(item):
         store.change(
             item, "Ready for QA", records=store.record(item, role, "returned", findings=findings)
         )
         return f"{item.id} is Ready for QA, with {len(findings)} findings"
-    returns, level = item.meta.get("returns", 0) + 1, item.meta.get("level", 0)
+    returns, level = item.meta.get("returns", 0) + counts, item.meta.get("level", 0)
     repeated = any(finding["kind"] == "repeat" for finding in findings)
     if repeated or (level == 0 and returns >= 2):  # noqa: PLR2004
         level += 1
@@ -218,9 +223,14 @@ def _send_back(item, role, to, findings):
     status = "Ready for TDD" if to == "tdd" and item.meta.get("tdd") else item.meta["lane"]
     if repeated and level > 1:
         status = "TODO" if level < 4 else "User Refinement Needed"  # noqa: PLR2004
-    records = store.record(item, role, "returned", findings=findings)
+    why = limits.reached(item, returning=True) if counts and status != "TODO" else ""
+    if why and status != "User Refinement Needed":
+        status = "TODO"
+        why = f"{why} since the Architect sent it on: the way is wrong, not only the last repair"
+    records = store.record(item, role, "returned", findings=findings, note=why)
     store.change(item, status, records=records, returns=returns, level=level)
-    return f"{item.id} is {status}, with {len(findings)} findings"
+    said = f"{item.id} is {status}, with {len(findings)} findings"
+    return f"{said}; it {why}" if why else said
 
 
 def _ask_user(item, args):
@@ -240,8 +250,9 @@ def hold(items, args):
 
 
 def ready(items, _args):
-    """What can be taken now, finished work first (design section 13)."""
-    return "\n".join(map(row, startable(items))) or "nothing is ready"
+    """What can be taken now, finished work first (design section 13), and what takes too long."""
+    lines = [*map(row, startable(items)), *limits.too_long(items)]
+    return "\n".join(lines) or "nothing is ready"
 
 
 def startable(items):

@@ -138,6 +138,8 @@ def move(item, epic):
 
 def change(item, status=None, title=None, **meta):
     """Write new values, but only if nobody has changed the status in the meantime."""
+    if status and status != item.status:
+        meta = _worked(item) | meta
     done = _bd(
         "update", item.id, "--quiet", "--force", "--metadata", "@/dev/stdin",
         "--if-status", SLUGS.get(item.status, "open"),
@@ -148,6 +150,16 @@ def change(item, status=None, title=None, **meta):
     if done.returncode == LOST_RACE:
         raise Refused(f"{item.id} is no longer {item.status}: another agent was faster")
     _checked(done)
+
+
+def _worked(item):
+    """The clock of the work on a task: it runs while somebody has it."""
+    now = datetime.now(UTC)
+    values = {"since": now.isoformat(timespec="seconds")}
+    if CATEGORIES.get(item.status) == "wip" and (since := item.meta.get("since")):
+        spent = (now - datetime.fromisoformat(since)).total_seconds() / 60
+        values["minutes"] = round(item.meta.get("minutes", 0) + spent, 1)
+    return values
 
 
 def record(item, role, result, **details):

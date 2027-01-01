@@ -266,9 +266,15 @@ Two rules keep the loop honest:
   finding alone?" Minor remarks are recorded and looked at in the sprint evaluation.
 - **A task that is stuck gets more help each time**, as below.
 
+- **A task that comes back too often or takes too long goes to the Architect** (`returns`, 2, and `work_minutes`, 180,
+  in `factory.toml`; both count from the last time the Architect sent it on). Then the way is wrong, not the last
+  repair: the Architect cuts, splits or simplifies it. Conflicts with other tasks at the join don't count, nor does
+  the time in a queue. `next`, `board` and the Main Agent's `wait` name what takes too long while it is in work. Reason: in
+  two sprints 15 of 41 developed tasks came back twice or more and used 54 % of all tokens, each repair opening a new gap.
+
 ```
    Sonnet developer
-        |  the same finding comes back once, or the task is returned twice
+        |  the same finding comes back once, or the task is returned twice (the Architect looks at it first)
         v
    Opus developer, fresh context
         |  the same finding comes back again
@@ -423,6 +429,10 @@ removed and rewritten. If that needs files outside the scope, the task goes to t
   before the Reviewer. So each fault that a lint rule can find makes every later review cheaper.
 - **The report** (`report` in `factory.toml`) never refuses a change. For Python the factory brings
   `break-tests`: it breaks the changed lines one at a time and lists the breaks that no test notices.
+- **Short tests for a task, all tests for the group.** If a project names `full_test`, `test` is a short selection that
+  may use `{base}`, the commit to compare with; it runs at each submission and join. `full_test` runs when a group is
+  tested and when one group is brought into another, so nothing reaches `develop` without it. The whole suite at every
+  step had become the bottleneck: up to 20 minutes, several times for each task.
 - **Whole test runs take turns** (`test_places`): ten agents may work side by side, but ten test suites fill the
   memory of the computer. A run that waits doesn't use up its time limit.
 - **Repeated test runs** are the script's work too (`test_runs`), because a test that fails by chance costs

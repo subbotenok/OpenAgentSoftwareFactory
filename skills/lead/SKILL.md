@@ -38,7 +38,7 @@ proposals for a later stage as Drafts, and don't start agents for them.
 1. Talk about the goal first. Say what you doubt and what you would leave out.
 2. `add "TITLE" --epic --goal "…" --ac "SUCCESS CRITERION"`.
 3. Break it down: `add "TITLE" --parent EPIC --goal "…" --ac "…" --req LOG-3 --group NAME`. The Architect refines this.
-   - **Size.** Each task pays the same start: reading, tests, review. One task holds a whole module, best with 5 to 12
+   - **Size.** Each task pays the same start: reading, tests, review. One task holds a whole module, best with 5 to 8
      criteria. Put small changes to the same files into one task. Smaller is right only where the risk is
      high or the result is needed early.
    - **Groups.** A group test costs about the same for one small task as for four. Group small tasks that can be tried
@@ -61,6 +61,8 @@ group needed later: `sprint extend --group NAME`.
 2. Run `wait` in the background. It ends when agents can be started and names task, role and model. Start each, up to
    the limit on the board: agent `factory:ROLE` with that model, in the background, prompt `Your task: ID` and nothing
    else. What more an agent needs belongs in the task: `correct ID --note "…"`. Then `wait` again.
+   Your prompt is not the place for warnings from earlier reviews: each list of rare cases becomes tests, code and
+   returns, whatever the stage says. What is really wanted becomes a criterion, by the Architect.
 3. When an agent ends, read its last line. If its task is still "In …", it stopped halfway: `unclaim ID --note "…"`, and
    `wait` offers it again.
 
@@ -72,6 +74,11 @@ If criteria change after the tests were written: `correct ID --ac AC-N "…" --n
 
 Older scenarios in words are made runnable only where they run again and again, such as for regression: converting them
 costs as much as testing them once by hand.
+
+**Time and rounds are limited** (`work_minutes` and `returns` in `factory.toml`). At the limit a return goes to the
+Architect by itself; `wait`, `next` and `board` name tasks that take too long meanwhile. Unless such a task is about to
+end, take it back at once: `return ID --to architect --blocking "WHY"`. Never lift a limit to get one task through.
+A test run that was cut off is a fault of the environment: find the cause after the second time instead of repeating it.
 
 Don't do an agent's work when it fails; find out why. Usually the task was unclear. Look on the board for a task that
 keeps coming back, a claim without progress, a hold that can never end, an environment that stays taken. When the
