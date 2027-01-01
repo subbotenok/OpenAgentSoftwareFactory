@@ -107,7 +107,7 @@ Correct it at once: a note to the running task, or a change of the prompt at the
    else. What more an agent needs belongs in the task: `correct ID --note "…"`. Then `wait` again.
    Your prompt is not the place for warnings from earlier reviews: each list of rare cases becomes tests, code and
    returns, whatever the stage says. What is really wanted becomes a criterion, by the Architect.
-3. When an agent ends, read its last line. If its task is still "In …", it stopped halfway: `unclaim ID --note "…"`, and
+3. When an agent ends, check that it left no command running; one that waits for input never ends. Then read its last line. If its task is still "In …", it stopped halfway: `unclaim ID --note "…"`, and
    `wait` offers it again.
 
 Developers and reviewers stay for follow-up work by themselves (`task wait`), and `next` doesn't offer what they
