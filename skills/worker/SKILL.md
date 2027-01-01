@@ -54,6 +54,15 @@ Every step pays again for all that you have read, so read what the task needs an
 - Find code with `git grep -n`, then print the part you need. Never print data files whole.
 - Put commands that don't depend on each other into one step.
 
+## Leave no command behind
+
+- Start commands so that none can wait for input: nobody will type anything. Give `< /dev/null` to what may read from standard
+  input, use the options that ask nothing (`--yes`, `--no-edit`), and never run a bare `cat`.
+- A command that takes longer than expected moves to the background. Note its id, and find out why it hasn't ended: a command
+  that waits looks the same as one that works.
+- Before your report check that each of your background commands has ended, and read the end of its output: what stood after
+  the place where it hung has never run. Stop what you no longer need, but only what you started.
+
 ## Hand on what you know
 
 The next agent sees the task, the commits and the records, not your report. What you decided beyond the

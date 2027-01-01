@@ -17,7 +17,7 @@ what is built and released. Agents analyse, write tests, implement, review and t
 - **For any language or technology.** A project names its own commands and rules.
 - **It improves by measurement.** Changes to the agents are adopted only if a comparison shows a gain.
 
-**Status: early.** Four sprints of a real project, FreeBallroomComp, have gone through all roles with the `task`
+**Status: early.** Eleven sprints of a real project, FreeBallroomComp, have gone through all roles with the `task`
 command and the role instructions. The plugin as a whole, with its hook, hasn't been run in Claude Code yet: there
 the agents got their instructions from files.
 
