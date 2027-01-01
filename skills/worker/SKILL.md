@@ -19,15 +19,16 @@ Only what would force a rewrite later is done right from the start.
 
 ## Does it still fit?
 
-Before you start and again before you hand on, hold your work against three things; `task show` names them:
+Before you start and again before you hand on, hold your work against four things; `task show` names them:
 
-1. the **goal**: of the epic and of the sprint. Does this bring the user nearer to what they want to try?
-2. what the user has **approved**: decisions in the records and the prototype, if there is one (`The user approved`).
-3. your **own part**: is it as strict as the stage asks, neither more nor less? This holds for tests, reviews and scenarios as
+1. the **user's own words** (`The user said`) and the **examples**. They count before everybody's reading of them, yours included.
+2. the **goal**: of the epic and of the sprint. Does this bring the user nearer to what they want to try?
+3. what the user has **approved**: decisions in the records and the prototype, if there is one (`The user approved`).
+4. your **own part**: is it as strict as the stage asks, neither more nor less? This holds for tests, reviews and scenarios as
    much as for code. Too strict costs rounds for things nobody meets; too lenient lets through what the user sees at once.
 
 If you have tried the same thing twice without getting further, or the task turns out much larger than it reads, stop and
-return it to the Architect with what you know. That is no failure; searching on for an hour is.
+return it `--to analysis` with what you know (the author: analyse it again yourself). That is no failure; searching on for an hour is.
 
 If something doesn't fit, say so at once: a return, or a line in `--note` that begins with "Doesn't fit:". Never go on in
 silence, and never decide for yourself that the user will accept a difference.
@@ -75,9 +76,9 @@ criteria goes into the commit message or `--note`, with the sections it needs.
 
 ## Wait before you leave
 
-This is for the Developer, DevOps and the Reviewer, and for QA after scenarios. Work may come back to you: stay,
+This is for the author of a task (architect, developer, DevOps), the Reviewer, and QA after scenarios. Work may come back to you: stay,
 because you know it, and a new agent would read everything again. After
-`submit` or `return` run `task --as ROLE wait ID` in the background too. It ends with one of these:
+`submit`, `return` or `route ID tdd` run `task --as ROLE wait ID` in the background too. It ends with one of these:
 
 - the task is yours again, with what is new: go on with it;
 - "still waiting": run the same command again at once;

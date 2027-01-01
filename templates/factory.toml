@@ -22,6 +22,7 @@ tests = ["tests"]
 requirements = "docs/requirements.md"
 documents = ["docs"]
 scenarios = "qa/scenarios"
+# guarded = ["src/results", "src/log"]  # where a mistake loses or falsifies data: another agent writes the tests first
 # prototype = "prototype"  # what the user approved, such as screens or sample output; agents are told
 
 [environments]  # test environments, one user at a time; docs/testing.md says how to deploy to them
@@ -29,7 +30,7 @@ names = []
 
 [limits]
 agents = 5
-returns = 2          # so many returns since the Architect sent a task on, and it goes back to the Architect; 0: never
+returns = 2          # so many returns since its analysis, and another author analyses the task anew; 0: never
 work_minutes = 60    # the same for the time in which somebody works on it; `task next` and `board` name such tasks
 sprint_minutes = 120 # then nothing new starts, and what is begun is partially complete; 0: no limit
 check_seconds = 600

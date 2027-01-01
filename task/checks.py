@@ -141,6 +141,8 @@ def facts(item, folder, base, results):
     ]
     if item.meta.get("locked"):
         proved.append("the locked tests are as their author wrote them")
+    elif old := _tests_changed(folder, base, settings):
+        proved.append(f"the author of the code changed tests that existed before: {', '.join(old)}")
     named = _tests_by_criterion(item, folder, settings)
     command = settings["commands"].get("report")
     report = ""
@@ -152,6 +154,11 @@ def facts(item, folder, base, results):
     return {"proved": proved, "tests": named, "report": report}
 
 
+def _tests_changed(folder, base, settings):
+    span = (repo.start(folder, base), "HEAD", "--", *settings["paths"]["tests"])
+    return repo.git("diff", "--name-only", "--diff-filter=MD", *span, cwd=folder).splitlines()
+
+
 def _tests_by_criterion(item, folder, settings):
     texts = {
         path: (folder / path).read_text(errors="replace")
@@ -159,9 +166,10 @@ def _tests_by_criterion(item, folder, settings):
         if (folder / path).is_file()
     }
     rows = []
-    for number in range(1, len(item.meta["criteria"]) + 1):
-        places = [path for path, text in texts.items() if names(text, item.id, f"AC-{number}")]
-        rows.append(f"AC-{number}: {', '.join(places) or 'named by no test'}")
+    counts = (("AC", item.meta["criteria"]), ("EX", item.meta.get("examples", [])))
+    for name in (f"{kind}-{n}" for kind, given in counts for n in range(1, len(given) + 1)):
+        places = [path for path, text in texts.items() if names(text, item.id, name)]
+        rows.append(f"{name}: {', '.join(places) or 'named by no test'}")
     return rows
 
 
@@ -259,8 +267,8 @@ def _new_tests_pass(present, folder, settings, base):
 
 
 def names(text, task_id, criterion):
-    """`log-a3f8.2 AC-1, AC-3 and AC-4` names all three."""
-    earlier = r"(?:AC-\d+(?:,| and|, and)\s+(?:#\s*)?)*"
+    """`log-a3f8.2 AC-1, EX-3 and AC-4` names all three."""
+    earlier = r"(?:(?:AC|EX)-\d+(?:,| and|, and)\s+(?:#\s*)?)*"
     return re.search(rf"{re.escape(task_id)} {earlier}{criterion}\b", text)
 
 

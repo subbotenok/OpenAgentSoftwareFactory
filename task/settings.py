@@ -14,6 +14,7 @@ DEFAULTS = {
         "requirements": "docs/requirements.md",
         "documents": ["docs"],
         "scenarios": "qa/scenarios",
+        "guarded": [],
     },
     "environments": {"names": []},
     "proves": {},

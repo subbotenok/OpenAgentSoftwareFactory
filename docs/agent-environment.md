@@ -42,8 +42,8 @@ Six principles shape everything below:
        | starts      | starts      | starts      | starts      | starts
        v             v             v             v             v
    +---------+   +---------+   +---------+   +---------+   +---------+
-   |Architect|   |   TDD   |   |Developer|   |Reviewer |   |   QA    |
-   |         |   |Developer|   | /DevOps |   |         |   |         |
+   |Architect|   |Developer|   | DevOps  |   |   TDD   |   |Reviewer,|
+   | (leads) |   | (leads) |   | (leads) |   |Developer|   |   QA    |
    +----+----+   +----+----+   +----+----+   +----+----+   +----+----+
         |             |             |             |             |
         +-------------+-------------+-------------+-------------+
@@ -109,10 +109,10 @@ nothing to keep running, and eight simultaneous claims were just as safe.
 - An **epic** describes a major component or concept and has success criteria. It is Open or Done.
   You approve it, with its breakdown into tasks, before development starts. It becomes Done when all
   its tasks are closed, regression testing has passed and its success criteria are met.
-- A **task** is one change that one Developer can finish and one Reviewer can check in one sitting.
+- A **task** is one change that one author can finish and one Reviewer can check in one sitting.
 - A task that is too large is **split**. Each acceptance criterion of the parent must be given to a
   subtask, and `task` refuses the split otherwise. The parent closes with its last subtask.
-- A **QA group** is a set of tasks that only make sense when tested together. The Architect assigns
+- A **QA group** is a set of tasks that only make sense when tested together. The author of a task assigns
   it. Every task belongs to exactly one group, and a group may hold a single task.
 - A **sprint** is a chosen set of groups that together give you something you can try by hand
   (section 12). An epic may take several sprints.
@@ -159,11 +159,12 @@ and scenarios are too strict or too lenient.
 | Field | Written by |
 |---|---|
 | Goal, the epic it serves and the numbers of the requirements it implements | Main Agent and user |
-| Acceptance criteria, numbered AC-1, AC-2, … | drafted by the Main Agent, made testable by the Architect |
-| Scope: files or modules the task may touch | Architect |
-| Out of scope: what must not be attempted | Architect |
-| Dependencies, QA group, and whether the task is complex | Architect |
-| Links to the relevant architecture sections | Architect |
+| What the user said about it, word for word (`--words`) | Main Agent only |
+| Who leads it: architect, developer or DevOps (`--author`) | Main Agent, corrected in the analysis |
+| Acceptance criteria, numbered AC-1, AC-2, … | drafted by the Main Agent, made testable by the author |
+| Examples, numbered EX-1, EX-2, …: input and result with concrete values | author; at least one, or the task can't be routed |
+| The task it is built like (`--like`) | Main Agent or author |
+| Scope, what is out of scope, dependencies, QA group, links to read | author |
 | Handoff records (section 7) | every agent, through `task` |
 
 ## 4. Life of a task
@@ -177,15 +178,15 @@ and scenarios are too strict or too lenient.
                  +-----------+    the user answers     +------------------------+
                  |   TODO    |<------------------------| User Refinement Needed |
                  +-----+-----+                         +------------------------+
-                       | Architect claims                          ^
+                       | its author claims                         ^
                        v                                           |
                  +-----------+    critical question                |
                  |In Analysis|-------------------------------------+
                  +-----+-----+
                        |
        +---------------+------------------+
-       | TDD fits      | TDD does not     | infrastructure,
-       |               | fit              | build, test setup
+       | guarded       | its author goes  | the same for
+       | place         | on at once       | DevOps
        v               |                  |
  +-----------+         |                  |
  | Ready for |         |                  |
@@ -246,7 +247,7 @@ checks the status and changes it in a single step, so two agents cannot take the
 that the task is in `develop`, tested.
 
 Static analysis is not a status. It runs inside `task submit` and takes seconds to
-minutes. If it fails, the task simply does not leave the Developer, who still has the context to fix
+minutes. If it fails, the task simply does not leave its author, who still has the context to fix
 it.
 
 ## 5. On Hold
@@ -272,12 +273,15 @@ The place a task returns to depends on what is wrong, not on who found it:
 | Static analysis fails | stays In Progress | `task submit` |
 | Code does not meet a criterion or a standard | Ready for Dev or Ready for DevOps | Reviewer, QA |
 | Conflict or failing tests after joining the group branch | Ready for Dev or Ready for DevOps | `task` |
-| A test is wrong, or a criterion has no real test | Ready for TDD | Developer, Reviewer, QA |
-| The proper fix lies outside the task's scope | TODO, for the Architect to widen the scope or add a task | Developer, Reviewer |
-| The task contradicts itself or the architecture | TODO, for the Architect | anyone |
-| Only the user can decide | TODO, then User Refinement Needed if two Architects can't settle it | anyone |
+| A test is wrong, or a criterion has no real test | Ready for TDD, if it went through TDD | author, Reviewer, QA |
+| The proper fix lies outside the task's scope | its author adds files (`correct --scope`), or TODO for a new analysis | author, Reviewer |
+| The task contradicts itself or the architecture | TODO. Its own author answers questions of TDD; after a doubt of the Reviewer, QA or the Main Agent another author looks at it | anyone |
+| Only the user can decide | User Refinement Needed, at once | its author |
 
-A task that did not go through TDD has its tests corrected by the Developer.
+A task that did not go through TDD has its tests corrected by its author.
+
+If a criterion or an example changes after the analysis (`task correct`), what was made for the old one goes back with it: the tests
+to TDD, the code to its author. A note alone changes nothing, and `task` says so.
 
 A defect found later, in regression or by you, becomes a new task that names the original one.
 
@@ -290,20 +294,20 @@ Two rules keep the loop honest:
 - **A long or complex task is reviewed in the middle of the sprint** (owner, 2027-01-01). After half of `work_minutes`, or after
   one return, `wait` and `board` name it, and the Main Agent asks: is it worth doing in this form, why does it take so
   long, should it be split, can the owner settle it in a minute?
-- **A task that comes back too often or takes too long goes to the Architect** (`returns`, 2, and `work_minutes`, 60,
-  in `factory.toml`; both count from the last time the Architect sent it on). Then the way is wrong, not the last
-  repair: the Architect cuts, splits or simplifies it. Conflicts with other tasks at the join don't count, nor does
+- **A task that comes back too often or takes too long is analysed anew by another author** (`returns`, 2, and `work_minutes`, 60,
+  in `factory.toml`; both count from its last analysis). Then the way is wrong, not the last
+  repair: the new author cuts, splits or simplifies it. Conflicts with other tasks at the join don't count, nor does
   the time in a queue. `next`, `board` and the Main Agent's `wait` name what takes too long while it is in work. Reason: in
   two sprints 15 of 41 developed tasks came back twice or more and used 54 % of all tokens, each repair opening a new gap.
 
 ```
-   Sonnet developer
-        |  the same finding comes back once, or the task is returned twice (the Architect looks at it first)
+   the author of the task
+        |  the same finding comes back once, or the task is returned twice
         v
-   Opus developer, fresh context
+   another author on Opus, fresh context, with a new analysis
         |  the same finding comes back again
         v
-   Architect: is the task itself wrong?
+   a further analysis: is the task itself wrong?
         |  cannot resolve it
         v
    User Refinement Needed
@@ -352,23 +356,50 @@ minutes after its last step.
 | Role | Does | Must not | Model |
 |---|---|---|---|
 | Main Agent | Plans epics and sprints with you, starts agents, watches the tasks, brings you questions and results | Write project code, review | your session's model |
-| Architect | Checks tasks against the epic and the architecture, makes criteria testable, sets scope, splits, routes | Write code | Opus |
-| TDD Developer | Writes interfaces and failing tests | Implement the behaviour | Sonnet, Opus if complex |
-| Developer | Implements, builds, deploys to a development environment, runs the tests | Change the TDD tests, leave the scope | Sonnet, Opus if complex |
-| DevOps | The Developer role, with infrastructure skills | Act outside the repository and test environments without your approval | Sonnet, Opus if complex |
+| Architect | Leads tasks about structure, specifications and interfaces, from analysis to the accepted review | Prepare the tasks of others | Opus |
+| Developer | Leads tasks about code and screens, the same way | Change locked tests, leave the scope | Opus; Sonnet where it takes up an analysed task |
+| DevOps | Leads tasks about builds, packages, environments and tools, the same way | Act outside the repository and test environments without your approval | as the Developer |
+| TDD Developer | Writes interfaces and failing tests for guarded places | Implement the behaviour | Sonnet, Opus if complex |
 | Reviewer | One review of the whole change (section 9) | Edit anything | Opus |
 | QA | Writes scenarios, deploys, tests groups, runs regression (section 10) | Fix what it finds | Sonnet, Opus on difficulties |
 
-"Complex" is a mark the Architect sets on a task. Difficulties during development, review or testing
+"Complex" is a mark set in the plan or the analysis. Difficulties during development, review or testing
 also move a task to Opus (section 6).
 
-### Architect: the way out of analysis
+### One author from the analysis to the end
 
-Before routing a task, the Architect answers: Does it serve the epic? Does it fit the architecture?
-Can each criterion be checked by someone who hasn't talked to us? Is anything it depends on missing?
-Can one agent finish it? A "no" leads to a rewrite, a split, a new dependency or a hold. If the
-Architect cannot settle a question, or your short answer saves long work, it comes to you at once
-(owner, 2027-01-01; before, a second Architect looked first).
+*New in version 0.2 (owner, 2027-01-01).* Architect, developer and DevOps are three kinds of work side by side, not three steps of
+one task. Each task has one of them as its **author**, who analyses it, writes its tests, does the work and keeps it until its review
+has passed.
+
+**Why.** Before, an Architect analysed each task, a second agent wrote its tests and a third one the code. Each read everything again and
+understood it a little differently, and the understanding of the second was locked. In the tracker of our first project there are 218
+returns and 361 corrections after the analysis for about 200 routed tasks. Not all come from this, but each handover was a chance for it.
+
+What keeps one author's misunderstanding from getting through:
+
+1. **The user's own words** stand in the task, apart from everybody's reading of them, and every role sees them first.
+2. **Examples** with concrete values come before tests and code. Tests, review and scenarios all start from them.
+3. **The Reviewer is a fresh reader.** `task show` leaves the author's reasons out of the first review. What can't be understood without them is a
+   finding: the task is unclear.
+4. **In guarded places somebody else writes the tests** (`guarded` in `factory.toml`): where a mistake loses or falsifies data or opens a door. `task`
+   refuses to go on there without TDD. The author waits meanwhile and gets the task back.
+5. **Nothing is analysed that can't go on.** `next` offers a task when its group is in the sprint and what it depends on is there; otherwise its
+   author would stop after the analysis and another one read everything again.
+6. **A pattern first.** Tasks of one kind name one of them (`--like`) and begin only after its review. Its author may go on with them.
+7. **A decision changes the task**: criterion or example, and with it the tests and the code made for the old one.
+
+The price: for most tasks one agent writes both tests and code. TDD by two agents proved more; the examples and the fresh Reviewer
+make up for a part of that. And the author runs on Opus from the start. We expect that reading everything once instead of three times outweighs
+it, but this is **not measured yet**: compare returns and corrections for each task (`task stats`), cost for each criterion and defects found
+by QA with the figures before 0.2.
+
+**What we didn't take.** Agents that talk to each other directly and mailboxes between agents would be one more place where a decision can differ from
+the task. A copy of an agent with its whole conversation (a fork) is dear when the conversation is long, and as a reviewer it
+would share the author's mistakes.
+
+An author finishes the analysis only if the task serves the epic, fits the architecture, can be checked by somebody who hasn't talked to
+us, and can be done by one agent in the time. If your short answer saves long work, the question comes to you at once.
 
 ### TDD Developer: tests that say what they prove
 
@@ -386,20 +417,19 @@ new tests run and **fail**. It runs the new test files alone if `factory.toml` s
 otherwise all tests. The TDD Developer explains each failure, because a test
 that fails on a broken import proves nothing. From then on, the test files are locked.
 
-### Developer: what is known in advance
+### Doing the work: what is known in advance
 
-The instructions include the review criteria, so nothing in the review comes as a surprise. The
-Developer may add tests of their own, in new files. If a locked test or an interface it uses looks
-wrong, the Developer returns the task to TDD with a reason rather than working around it.
+The instructions include the review criteria, so nothing in the review comes as a surprise. If a locked test or an interface looks
+wrong, the author returns the task to TDD with a reason rather than working around it.
 
-**A fix is not a patch on top.** When a task comes back, the Developer first asks: "Knowing this, how
+**A fix is not a patch on top.** When a task comes back, its author first asks: "Knowing this, how
 would I have written it from the start?" If the answer differs from what is there, the old code is
-removed and rewritten. If that needs files outside the scope, the task goes to the Architect.
+removed and rewritten.
 
 ## 9. Static analysis and the one reviewer
 
 ```
-   Developer: task submit
+   Author: task submit
           |
           v
    +--------------------------------------------------------------+
@@ -419,7 +449,7 @@ removed and rewritten. If that needs files outside the scope, the task goes to t
    +-----------+--------------------------------------+-----------+
                | all passed                           | any failed
                v                                      v
-   +--------------------------------------+   back to the Developer
+   +--------------------------------------+   back to its author
    |  REVIEWER   Opus, one agent          |   with the exact output
    |                                      |
    |  gets: what the checks have proved   |
@@ -461,7 +491,7 @@ removed and rewritten. If that needs files outside the scope, the task goes to t
 - **Checks 4 to 7 are commands named by the project.** For Python they might be ruff, ty and pytest.
   Another language needs no change in the factory.
 - **Coding standards live in the project**, not in the reviewer's instructions. A rule added there
-  applies to the Developer and the Reviewer from the next task on.
+  applies to the authors and the Reviewer from the next task on.
 
 ### Rules for all code
 
@@ -480,7 +510,7 @@ Reviewer how many lines all rounds together have added and removed. That is a hi
 limit would only invite unreadable, compressed code.
 
 **3. One way to do each thing.** The same problem is solved in the same way everywhere. Before adding a
-helper or a pattern, the Developer searches for an existing one. If a better way is found, it replaces
+helper or a pattern, the author searches for an existing one. If a better way is found, it replaces
 the old one everywhere, in a task of its own, so that two ways do not live side by side.
 
 **4. Everything can be found with `grep`.**
@@ -535,7 +565,7 @@ is running. All its work, wherever it comes from, goes into **one queue**: the e
 Ready for QA.
 
 ```
-  Architect has       all tasks of      epics complete,    a requirement       QA finds a gap
+  An author has       all tasks of      epics complete,    a requirement       QA finds a gap
   analysed the        the group         before a           changed, or a       in the
   whole group         passed review     release            defect was found    scenarios
        |                   |                 |                  |                  |
@@ -577,10 +607,10 @@ the top. What needs judgement is divided between roles we already have:
 
 | Question | Answered by |
 |---|---|
-| What is tested together, and by which criteria? | Architect, while analysing the tasks |
+| What is tested together, and by which criteria? | the author, while analysing the task |
 | When does an entry appear, and which one is next? | `task` |
 | How is it tested, and what is missing from the scenarios? | QA |
-| QA and the Developer read a criterion differently: who is right? | Architect |
+| QA and the author read a criterion differently: who is right? | the user's words and the examples; if they don't say, the user |
 | Does the queue grow, or does an entry get stuck? | Main Agent, watching the board |
 
 QA adds entries of its own only for scenarios, and each must name the criterion or defect it is for.
@@ -594,8 +624,8 @@ every other idea.
 - a defect task can't be closed before a scenario covers the defect;
 - an epic can't become Done, and nothing can be released, while a QA entry that belongs to it is open.
 
-So there is no **QA architect** now. It would be one more handoff, and the Architect already
-decides what each criterion means. The sign that we were wrong would be defects that reach you although
+So there is no **QA architect** now. It would be one more handoff, and the examples
+already say what each criterion means. The sign that we were wrong would be defects that reach you although
 QA passed them, because the scenarios were weak. Even then, an Opus agent for writing scenarios would be
 the simpler first step.
 
@@ -644,7 +674,7 @@ scripts are code, so they pass static analysis and the Reviewer like any other.
 - Each task has one branch and one worktree, created when the task is first claimed. The TDD
   Developer and the Developer both work there, so tests and code arrive together.
 - A task that starts gets the latest `develop` through its group branch, so what it depends on is there.
-- The project's main folder shows `develop`. `task` and the Architect read the settings and documents there.
+- The project's main folder shows `develop`. `task` and the agents read the settings and documents there.
 - After each merge into a group branch, `task` repeats the checks.
 - A dependency inside a group is met when the other task has joined the group branch. A dependency on
   another group is met when that group is in `develop`. Without this difference, a group could wait
@@ -652,7 +682,7 @@ scripts are code, so they pass static analysis and the Reviewer like any other.
 - The Main Agent need not wait for the whole other group: `task bring GROUP OTHER` joins its reviewed
   work into the group's branch, with all checks. A dependency then counts as soon as its commit is there.
   The group itself is tested, and so reaches `develop`, only after the other one.
-- If one task on hold blocks a finished group, the Architect may move it to another group, provided
+- If one task on hold blocks a finished group, its author may move it to another group, provided
   that nothing in the group depends on it.
 - If `develop` has moved, `task` brings it into the group branch and repeats the checks. A conflict
   returns to a Developer, and the group passes QA again.
@@ -699,7 +729,7 @@ handed in or given back.
 | What should change in the process? | at most three proposals, tested as in section 14 |
 
 An unfinished task moves to the next sprint by itself. If it was begun, it is **partially complete**: `sprint close` asks what
-kept it (`--partly ID "WHY"`), and the task goes to the Architect, who analyses that before anybody goes on.
+kept it (`--partly ID "WHY"`), and the task goes back to analysis before anybody goes on.
 
 ## 13. How the Main Agent runs the work
 
@@ -762,21 +792,23 @@ plans and talks with you. Since both would work through the tracker, nothing els
 ### One task from start to finish
 
 ```
- User    Main     Architect   TDD Dev    Developer   Reviewer    QA       task
-  |--idea-->|         |          |           |           |         |         |
-  |<-draft--|         |          |           |           |         |         |
-  |---ok--->|---------------------- TODO ----------------------------------->|
-  |         |--start->|--------- criteria, scope, Ready for TDD ------------>|
-  |         |--start------------>|-- interfaces, failing tests ------------->|
-  |         |                    |           |           |         |  tests fail: good
-  |         |--start------------------------>|-- code, submit -------------->|
-  |         |                                |           |         |  static analysis
-  |         |--start------------------------------------>|-- passed -------->|
-  |         |                                            |         |  joins group branch
-  |         |--start---------------------------------------------->|-passed->|
-  |         |                                                      |         |  joins develop: Done
-  |<-show---|  end of the sprint: the increment to try             |         |
+ User    Main      Author      TDD Dev    Reviewer    QA       task
+  |--idea-->|         |           |           |         |         |
+  |<-draft--|         |           |           |         |         |
+  |---ok--->|---- TODO, with the user's words ------------------->|
+  |         |--start->|-- analysis, examples, route ------------->|
+  |         |         |           |           |         |  guarded? then first:
+  |         |--start------------->|-- failing tests, locked ----->|
+  |         |         |<----------- the same author goes on ------|
+  |         |         |-- tests, code, submit ------------------->|
+  |         |         |           |           |         |  static analysis
+  |         |--start------------------------->|-- passed -------->|
+  |         |                                 |         |  joins group branch
+  |         |--start----------------------------------->|-passed->|
+  |         |                                           |         |  joins develop: Done
+  |<-show---|  end of the sprint: the increment to try  |         |
 ```
+
 
 ## 14. Improving the agents between epics
 
@@ -845,7 +877,7 @@ Main Agent looks at what exists, asks about the rest and writes the settings for
 | Commands: format, lint, types, build, test | `ruff check`, `./gradlew build` | that check is reported as absent, never as passed |
 | Requirements, each with a permanent number | `docs/requirements.md` | setup proposes the numbers |
 | Coding standards, glossary and architecture documents | `docs/standards.md` | setup proposes a first version |
-| When TDD applies | logic yes, layout no | the Architect decides for each task |
+| Guarded places, where somebody else writes the tests (`guarded`) | results, stored records, rights | none; the author decides for each task |
 | Test environments, and how to deploy to them | `qa-1`, `qa-2`, `demo` | QA tests on this machine |
 | Limits | number of agents, time for the checks | defaults |
 | Language for reports to the user | Russian | English |
@@ -858,23 +890,23 @@ at every submission.
 
 | Command | Used by | Effect |
 |---|---|---|
-| `task add`, `task edit` | Main Agent, Architect | Create or change an epic or task |
+| `task add`, `task edit` | Main Agent, authors | Create or change an epic or task |
 | `task approve`, `task answer`, `task cancel` | Main Agent, on your word | Approve a Draft or an epic, pass on your answer, drop a task |
 | `task propose` | everyone | Record something noticed, as a Draft for you and the Main Agent |
 | `task next`, `task show`, `task holds` | everyone | Read the queue, one task, or the holds |
 | `task read` | everyone | Print the outline of a document, one section, a requirement, or the sections that contain some words |
 | `task run` | everyone | Run scenarios and print the failures and what is left for a person or an agent |
-| `task wait` | Developer, DevOps, Reviewer, QA; Main Agent | Stay until the own task comes back (section 7); the Main Agent waits until an agent can be started |
-| `task correct` | Main Agent, Architect | Add a correction or a dependency to a routed task, replace one of its criteria, or send it back to TDD for that |
+| `task wait` | authors, Reviewer, QA; Main Agent | Stay until the own task comes back (section 7); the Main Agent waits until an agent can be started |
+| `task correct` | Main Agent | Replace a criterion or an example of a routed task, add what the user said, a note or a dependency; tests and code for the old text go back |
 | `task correct --scope` | working roles too | Add a file that the work turned out to need; the Reviewer sees it |
 | `task claim`, `task unclaim` | working roles | Take a task, or give it back |
-| `task route`, `task split` | Architect | Finish the analysis |
-| `task submit` | TDD Developer, Developer, DevOps | Run the checks and move on |
+| `task route`, `task split` | authors | Finish the analysis, and go on with the task or one of its parts |
+| `task submit` | TDD Developer, authors | Run the checks and move on |
 | `task pass`, `task return` | Reviewer, QA | Finish a review or a QA run. A passed group joins `develop` |
 | `task hold`, `task resume` | working roles, Main Agent | Section 5 |
 | `task sprint` | Main Agent | Plan, extend or close a sprint |
 | `task board`, `task stats` | everyone | Watch the work, and the figures for the evaluation |
-| `task env` | QA, Developer, DevOps | Reserve or free a test environment |
+| `task env` | QA, authors | Reserve or free a test environment |
 | `task publish` | Main Agent, after your approval | Bring `develop` into `main` and tag the release |
 | `task init` | Main Agent | Set up the task store and `develop`, once |
 | `task instructions` | everyone | Print what the plugin tells a role, for a session without the plugin |
@@ -890,9 +922,12 @@ Each call names its role, as in `task --as reviewer pass ID`. Commands that only
 | No direct call to Beads | hook |
 | An agent uses only its own role in `task` | hook |
 | Agents don't switch to `develop` or `main`, and change files only in a worktree | hook |
-| Architect and Reviewer have no tools for editing files | their definition |
+| The Reviewer has no tools for editing files | its definition |
+| No analysis ends without an example; guarded places get their tests from somebody else | `task route` |
+| Only the Main Agent writes what the user said | `task` |
+| The Reviewer's first look doesn't show the author's reasons | `task show` |
 | A command is accepted only from a role that may use it | `task` |
-| The Developer doesn't change locked tests or leave the scope; QA changes only scenarios | `task submit` |
+| An author doesn't change locked tests or leave the scope; QA changes only scenarios | `task submit` |
 | `main` changes only at a release you approved, with the README naming the factory | `task publish` |
 
 These limits stop mistakes and shortcuts. They are not a security barrier: an agent with a shell could
@@ -922,7 +957,7 @@ get around them on purpose.
 | Review | Static analysis inside `task submit`, then one Opus Reviewer |
 | Merging | Into `develop` automatically after QA. Into `main` only with your approval, at a release |
 | Models | Sonnet in general, Opus for complex tasks and difficulties |
-| Approving the Architect's work | Epics always. Single tasks only when Architects can't settle a question |
+| Approving the analysis | Epics always. Single tasks only when an author asks |
 | Number of agents | Five in the first sprint, then adjusted from experience |
 | Sprints and improvement | Sections 12 and 14 |
 | Orchestration | By the Main Agent. A separate orchestrator is the second experiment, if problems appear |

@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 from task import limits, repo, settings, sprint, store, views, work
 from task.planning import find
-from task.rules import QUEUES, Refused
+from task.rules import AUTHORS, QUEUES, Refused, author_of, taker
 
 ONE_WAIT = 170  # seconds; after 180 Claude Code moves a command to the background
 PAUSE = 5
@@ -21,8 +21,7 @@ MAIN_WAITS = 7200
 STARTING = 300  # an agent just started needs this long at most until it claims its task
 # Where a task can be while the role that handed it on may still be needed.
 MAY_RETURN = {
-    "developer": ("Ready for Review", "In Review", "Ready for TDD", "In TDD"),
-    "devops": ("Ready for Review", "In Review", "Ready for TDD", "In TDD"),
+    **dict.fromkeys(AUTHORS, ("Ready for Review", "In Review", "Ready for TDD", "In TDD")),
     "qa": ("Ready for Review", "In Review"),
     "reviewer": (
         "Ready for QA",
@@ -36,7 +35,7 @@ MAY_RETURN = {
 }
 
 
-def wait(_items, args):
+def wait(_items, args):  # noqa: PLR0911  # one for each way a wait ends
     if args.role == "main":
         return _next_start()
     if not args.id:
@@ -45,17 +44,21 @@ def wait(_items, args):
     while True:
         items = store.load()
         item = find(items, args.id)
-        if item.status in QUEUES and QUEUES[item.status][0] == args.role:
-            _marker(item.id, args.role).unlink(missing_ok=True)
+        if item.status == "TODO" and item.meta.get("fresh"):
+            return _release(item, args.role, "another author looks at it with fresh eyes")
+        if item.status in QUEUES and taker(item) == args.role:
+            release(item.id, args.role)
             said = work.claim(items, args)
             return f"{said}\n\n{views.news(store.load()[item.id])}"
         if item.status not in MAY_RETURN.get(args.role, ()):
+            if args.role in AUTHORS and (said := _followers(items, item)):
+                return said
             return _release(item, args.role, "nothing more is expected of you")
         limit = settings.load()["limits"]["wait_minutes"]
         waited = _minutes_since_handing_on(item, args.role)
         if waited >= limit:
             return _release(item, args.role, f"{limit} minutes are over")
-        _marker(item.id, args.role).touch()
+        keep(item.id, args.role)
         if time.monotonic() >= ends:
             return (
                 f"still waiting: {item.id} is {item.status} ({waited:.0f} of {limit} minutes). "
@@ -64,8 +67,38 @@ def wait(_items, args):
         time.sleep(PAUSE)
 
 
+def keep(task_id, role):
+    _marker(task_id, role).touch()
+
+
+def release(task_id, role):
+    _marker(task_id, role).unlink(missing_ok=True)
+
+
+def release_pattern(items, item):
+    """Others may take the remaining followers of its pattern now."""
+    release(item.meta["like"], author_of(items[item.meta["like"]]))
+
+
+def _followers(items, item):
+    """Tasks of the same kind go to whoever has just finished their pattern."""
+    free = sorted(
+        other.id for other in items.values()
+        if other.meta.get("like") == item.id and other.status == "TODO"
+        and author_of(other) == author_of(item) and not work.obstacles(items, other)
+    )  # fmt: skip
+    if not free:
+        return ""
+    keep(item.id, author_of(item))  # for a few minutes nobody else is started for them
+    return (
+        f"{item.id} is {item.status}. Built like it: {', '.join(free)}. If you have finished fewer "
+        f"than three tasks, go on: task --as {author_of(item)} claim {free[0]}. "
+        "Otherwise end with your report."
+    )
+
+
 def _release(item, role, why):
-    _marker(item.id, role).unlink(missing_ok=True)
+    release(item.id, role)
     return f"released: {item.id} is {item.status}, {why}. End with your report."
 
 
@@ -86,7 +119,13 @@ def kept(item):
     """Whether an agent that knows this task waits to take it itself."""
     if item.status not in QUEUES:
         return False
-    marker = _marker(item.id, QUEUES[item.status][0])
+    role = taker(item)
+    pattern = item.meta.get("like") if item.status == "TODO" else None
+    return _is_there(item.id, role) or bool(pattern and _is_there(pattern, role))
+
+
+def _is_there(task_id, role):
+    marker = _marker(task_id, role)
     return marker.exists() and time.time() - marker.stat().st_mtime < STILL_THERE
 
 

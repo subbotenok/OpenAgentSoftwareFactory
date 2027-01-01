@@ -197,9 +197,9 @@ def test_a_conflict_settled_by_hand_is_checked_before_the_test(reviewed, sound):
 def test_a_finished_group_takes_no_more_tasks(reviewed, in_qa):
     reviewed.do("qa", "pass", in_qa)
     late = reviewed.task(reviewed.the_epic, "Late")
-    reviewed.do("architect", "claim", late)
-    reviewed.do("architect", "edit", late, "--scope", "src")
-    assert "group" in reviewed.refuse("architect", "route", late, "dev")
+    reviewed.do("developer", "claim", late)
+    reviewed.do("developer", "edit", late, "--scope", "src", "--example", "1 -> 2")
+    assert "group" in reviewed.refuse("developer", "route", late, "dev")
 
 
 def test_a_finished_epic_gets_a_regression_test_and_closes(reviewed, in_qa):
@@ -245,12 +245,12 @@ def test_the_queue_starts_with_what_is_closest_to_develop(reviewed):
 def test_a_split_task_closes_with_its_last_subtask(project):
     epic = project.epic()
     parent = project.task(epic, "Replication")
-    project.do("architect", "claim", parent)
-    child = project.do("architect", "add", "Send", "--parent", parent, "--covers", "AC-1")
-    project.do("architect", "split", parent)
-    project.do("architect", "claim", child)
-    project.do("architect", "edit", child, "--scope", "src")
-    project.do("architect", "route", child, "dev")
+    project.do("developer", "claim", parent)
+    child = project.do("developer", "add", "Send", "--parent", parent, "--covers", "AC-1")
+    project.do("developer", "split", parent)
+    project.do("developer", "claim", child)
+    project.do("developer", "edit", child, "--scope", "src", "--example", "1 -> 2")
+    project.do("developer", "route", child, "dev")
     project.do("main", "sprint", "plan", "Log", "--try", "x", "--group", "log")
     project.reviewed(child)
     project.tested(child)
@@ -266,15 +266,15 @@ def test_cancelling_a_whole_group_leaves_nothing_in_the_queue(started):
     assert started.do("qa", "next") == "nothing is ready"
 
 
-def test_two_architects_fill_the_queue_only_once(project):
+def test_two_authors_fill_the_queue_only_once(project):
     epic = project.epic()
     waiting = [project.task(epic, title) for title in ("One", "Two")]
     for task_id in waiting:
-        project.do("architect", "claim", task_id)
-        project.do("architect", "edit", task_id, "--scope", "src")
+        project.do("developer", "claim", task_id)
+        project.do("developer", "edit", task_id, "--scope", "src", "--example", "1 -> 2")
     routes = [
         subprocess.Popen(
-            [COMMAND, "--as", "architect", "route", task_id, "dev"], stdout=subprocess.DEVNULL
+            [COMMAND, "--as", "developer", "route", task_id, "dev"], stdout=subprocess.DEVNULL
         )
         for task_id in waiting
     ]
@@ -287,10 +287,10 @@ def test_moving_the_last_task_out_of_a_group_clears_its_queue(started):
     test = started.entry("test")
     started.do("developer", "claim", started.the_task)
     started.do(
-        "developer", "return", started.the_task, "--to", "architect", "--blocking", "wrong group"
+        "developer", "return", started.the_task, "--to", "analysis", "--blocking", "wrong group"
     )
-    started.do("architect", "claim", started.the_task)
-    started.do("architect", "edit", started.the_task, "--group", "other")
+    started.do("developer", "claim", started.the_task)
+    started.do("developer", "edit", started.the_task, "--group", "other")
     assert started.status(test) == "Cancelled"
 
 

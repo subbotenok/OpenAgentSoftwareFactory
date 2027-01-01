@@ -29,11 +29,11 @@ def test_nothing_is_built_before_the_user_has_seen_the_layout(project):
     epic = project.epic()
     project.do("main", "edit", epic, "--stage", "layout")
     new = project.task(epic)
-    project.do("architect", "claim", new)
-    project.do("architect", "edit", new, "--scope", "src")
-    assert "layout" in project.refuse("architect", "route", new, "dev")
+    project.do("developer", "claim", new)
+    project.do("developer", "edit", new, "--scope", "src", "--example", "1 -> 2")
+    assert "layout" in project.refuse("developer", "route", new, "dev")
     project.do("main", "edit", epic, "--stage", "mvp")
-    project.do("architect", "route", new, "dev")
+    project.do("developer", "route", new, "dev")
     assert project.status(new) == "Ready for Dev"
 
 

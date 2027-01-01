@@ -76,7 +76,7 @@ def test_tests_that_break_in_the_group_return_the_task(started):
     assert git(started.root, "rev-parse", "group/log") == before
 
 
-def test_the_second_return_goes_to_the_architect(started, in_review):
+def test_the_second_return_leads_to_a_new_analysis(started, in_review):
     """The way is wrong then, not only the last repair."""
     started.do("reviewer", "return", in_review, "--to", "dev", "--blocking", "AC-1 fails")
     assert "sonnet" in started.do("main", "next")
@@ -86,11 +86,12 @@ def test_the_second_return_goes_to_the_architect(started, in_review):
     assert "came back 2 times" in started.do("main", "show", in_review)
 
 
-def test_after_the_architect_a_stronger_model_gets_the_full_measure_again(started, in_review):
+def test_after_a_new_analysis_a_stronger_model_gets_the_full_measure_again(started, in_review):
     started.do("reviewer", "return", in_review, "--to", "dev", "--blocking", "one")
     again(started, in_review, "--blocking", "two")
-    started.do("architect", "claim", in_review)
-    started.do("architect", "route", in_review, "dev")
+    started.do("developer", "claim", in_review)
+    started.do("developer", "route", in_review, "dev")
+    started.do("developer", "unclaim", in_review, "--note", "for another agent")
     assert "opus" in started.do("main", "next")
     again(started, in_review, "--blocking", "three")
     assert started.status(in_review) == "Ready for Dev"
@@ -103,14 +104,15 @@ def test_a_repeated_finding_climbs_to_the_user(started, in_review):
     for _ in range(2):
         again(started, in_review, "--repeat", "AC-1 fails")
         if started.status(in_review) == "TODO":
-            started.do("architect", "claim", in_review)
-            started.do("architect", "route", in_review, "dev")
+            started.do("developer", "claim", in_review)
+            started.do("developer", "route", in_review, "dev")
+            started.do("developer", "unclaim", in_review, "--note", "for another agent")
     again(started, in_review, "--repeat", "AC-1 fails")
     assert started.status(in_review) == "User Refinement Needed"
 
 
 def test_devops_work_returns_to_devops(started):
-    new = started.routed(started.the_epic, to="devops")
+    new = started.routed(started.the_epic, "Append", "--author", "devops", lead="devops")
     started.developed(new, role="devops")
     started.do("reviewer", "claim", new)
     started.do("reviewer", "return", new, "--to", "dev", "--blocking", "x")

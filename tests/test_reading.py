@@ -87,9 +87,9 @@ def test_a_worktree_shows_its_own_documents(started, monkeypatch):
 
 def test_a_task_can_only_link_to_sections_that_exist(book):
     task = book.task(book.epic())
-    book.do("architect", "claim", task)
-    assert "no section 7" in book.refuse("architect", "edit", task, "--link", "log 7")
-    book.do("architect", "edit", task, "--link", "log 1.1")
+    book.do("developer", "claim", task)
+    assert "no section 7" in book.refuse("developer", "edit", task, "--link", "log 7")
+    book.do("developer", "edit", task, "--link", "log 1.1")
     assert "Read: log 1.1" in book.do("tdd", "show", task)
 
 

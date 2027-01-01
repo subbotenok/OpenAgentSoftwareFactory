@@ -97,9 +97,9 @@ def _route(templates, name, extra):
     epic = command(root, "main add Epic --epic")
     task = command(root, f"main add Append --parent {epic} --group log --ac works {extra}")
     command(root, f"main approve {epic}")
-    command(root, f"architect claim {task}")
-    command(root, f"architect edit {task} --scope src --scope tests")
-    command(root, f"architect route {task} {'tdd' if name == 'tdd' else 'dev'}")
+    command(root, f"developer claim {task}")
+    command(root, f"developer edit {task} --scope src --scope tests --example 1->2")
+    command(root, f"developer route {task} {'tdd' if name == 'tdd' else 'dev'}")
     command(root, "main sprint plan Log --try append --group log")
     if name == "reviewed":
         command(root, f"developer claim {task}")
@@ -139,7 +139,7 @@ class Project:
         return self.do("main", "add", title, "--epic")
 
     def task(self, epic, title="Append", *extra, group="log"):
-        """Add a task that is approved and waits for the Architect."""
+        """Add a task that is approved and waits for its author."""
         new = self.do(
             "main", "add", title, "--parent", epic, "--group", group,
             "--ac", f"{title} works", *extra,
@@ -147,11 +147,14 @@ class Project:
         self.do("main", "approve", new)
         return new
 
-    def routed(self, epic, title="Append", *extra, to="dev", group="log"):
+    def routed(self, epic, title="Append", *extra, to="dev", group="log", lead="developer"):
         new = self.task(epic, title, *extra, group=group)
-        self.do("architect", "claim", new)
-        self.do("architect", "edit", new, "--scope", "src", "--scope", "tests")
-        self.do("architect", "route", new, to)
+        self.do(lead, "claim", new)
+        scope = ("--scope", "src", "--scope", "tests")
+        self.do(lead, "edit", new, *scope, "--example", "1 -> 2")
+        self.do(lead, "route", new, to)
+        if self.status(new) == "In Progress":  # begun at once; the tests want it in the queue
+            self.do(lead, "unclaim", new, "--note", "later")
         code, _ = self.attempt("main", "sprint", "extend", "--group", group)
         if code:
             self.do("main", "sprint", "plan", "Log works", "--try", "append", "--group", group)

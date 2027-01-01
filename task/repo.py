@@ -43,7 +43,7 @@ def init():
         raise Refused("the project needs a `main` branch with at least one commit")
     if not exists("develop"):
         git("branch", "develop", "main")
-    # `task` and the Architect read the settings and documents of the main folder.
+    # `task` and the agents read the settings and documents of the main folder.
     git("checkout", "--quiet", "develop")
     exclude = root() / ".git" / "info" / "exclude"
     exclude.parent.mkdir(exist_ok=True)

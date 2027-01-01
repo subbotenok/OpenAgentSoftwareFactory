@@ -1,6 +1,6 @@
 [project]
 name = "openagentsoftwarefactory"
-version = "0.1.3"
+version = "0.2.0"
 description = "An environment in which AI agents build a software project from idea to tested release"
 requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"

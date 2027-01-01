@@ -2,12 +2,13 @@
 
 import re
 from collections import Counter, defaultdict
+from dataclasses import replace
 from pathlib import Path
 from statistics import median
 
 from task import documents, limits, qa, repo, settings, sprint, usage, waiting, work
 from task.planning import find, stage_of
-from task.rules import CATEGORIES, QUEUES, STAGES, queue_of
+from task.rules import AUTHORS, CATEGORIES, QUEUES, STAGES, taker
 
 SIZES = (("small (up to 4 criteria)", 4), ("medium (5 to 8 criteria)", 8))
 ALWAYS = ("corrected", "answered", "resumed")  # records that change what is wanted
@@ -18,6 +19,7 @@ def show(items, args):
     item = find(items, args.id)
     meta = item.meta
     lines = [f"{item.id}  {item.title}", f"Status: {item.status}"]
+    lines += _said(items, item)
     lines += _fits(items, meta)
     if meta.get("minutes") or meta.get("returns"):
         lines.append(f"So far: {limits.line(item)}")
@@ -42,12 +44,55 @@ def show(items, args):
         lines += ["", f"Success criteria of {epic.id}", *_criteria(epic)]
     if meta.get("facts") and item.status in ("Ready for Review", "In Review"):
         lines += ["", *_facts(meta["facts"])]
+    if pattern := items.get(meta.get("like")):
+        lines.append(f"Build it like: {pattern.id}  {pattern.title}; its files: "
+                     f"{', '.join(pattern.meta.get('scope', []))}")  # fmt: skip
+    if args.role == "reviewer" and not args.all:
+        item = _without_reasons(item)
     return "\n".join([*lines, *_records(item, whole=args.all)])
+
+
+def _said(items, item):
+    """The user's own words, with those about the whole first: nobody works from a retelling."""
+    quotes = []
+    while item:
+        quotes = [*item.meta.get("words", []), *quotes]
+        item = items.get(item.parent)
+    return [f'The user said: "{quote}"' for quote in quotes]
+
+
+def _without_reasons(item):
+    """For the first review: who has read the author's reasons tends to share their mistakes."""
+    entries = item.meta.get("records", [])
+    if any(entry["role"] == "reviewer" for entry in entries):
+        return item
+    kept = []
+    for entry in entries:
+        if entry["role"] in AUTHORS and entry["result"] != "corrected" and "note" in entry:
+            doubts = [row for row in entry["note"].splitlines() if row.startswith("Doesn't fit:")]
+            hidden = (
+                "left out, so that you judge for yourself; "
+                "if the task isn't clear without it, that is a finding"
+            )
+            entry = entry | {"note": "\n".join([*doubts, hidden])}  # noqa: PLW2901
+        kept.append(entry)
+    return replace(item, meta=item.meta | {"records": kept})
 
 
 def _fields(meta):
     lines = []
-    hidden = {"criteria", "requirements", "records", "lane", "facts", "stage"}
+    hidden = {
+        "criteria",
+        "examples",
+        "words",
+        "like",
+        "fresh",
+        "requirements",
+        "records",
+        "lane",
+        "facts",
+        "stage",
+    }
     hidden |= {
         "partly",
         "carried",
@@ -107,7 +152,7 @@ def _outdated(entries):
 def news(item):
     """What an agent that waited doesn't know yet: the records since its own last one."""
     entries = item.meta.get("records", [])
-    role = QUEUES[queue_of(item)][0]
+    role = taker(item)
     mine = [place for place, entry in enumerate(entries) if entry["role"] == role]
     lines = []
     for entry in entries[mine[-1] + 1 if mine else 0 :]:
@@ -121,7 +166,11 @@ def news(item):
 
 
 def _criteria(item):
-    return [f"AC-{n}: {text}" for n, text in enumerate(item.meta.get("criteria", []), 1)]
+    return [
+        f"{letters}-{n}: {text}"
+        for kind, letters in (("criteria", "AC"), ("examples", "EX"))
+        for n, text in enumerate(item.meta.get(kind, []), 1)
+    ]
 
 
 def _head(entry):
@@ -149,7 +198,7 @@ def _line(items, item):
     keeps = "; its agent waits for it" if waiting.kept(item) else ""
     spent = f"; {limits.line(item)}" if CATEGORIES.get(item.status) == "wip" else ""
     return f"{item.id}  {item.title}  since {item.updated}{spent}{keeps}" + "".join(
-        f"; {why}" for why in waits
+        f"; {why}" for why in (*waits, *work.too_early(items, item))
     )
 
 
@@ -190,6 +239,13 @@ def stats(items, _args):
     statuses = Counter(item.status for item in chosen)
     lines = [f"{status}: {count} now" for status, count in sorted(statuses.items())]
     lines += [f"{result} {count}" for result, count in sorted(results.items())]
+    routed = [i for i in chosen if i.meta.get("lane")]
+    if routed:
+        counts = Counter(e["result"] for i in routed for e in i.meta.get("records", []))
+        lines.append(
+            f"For each of {len(routed)} tasks: {counts['returned'] / len(routed):.1f} returns, "
+            f"{counts['corrected'] / len(routed):.1f} corrections after the analysis"
+        )
     helped = [item.id for item in chosen if item.meta.get("level")]
     lines.append(f"Needed more than Sonnet: {', '.join(helped) or 'none'}")
     return "\n".join([*lines, *_costs(chosen)])
