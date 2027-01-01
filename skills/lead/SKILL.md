@@ -28,13 +28,13 @@ these stages, in this order, and to the next one only after the user's yes:
 3. **Full.** All normal ways and the most common failures.
 4. **Polish.** The rare failures and the remarks collected as Drafts.
 
-**The prototype lives as long as the product.** It shows each screen as it is in the current version, with invented data. Its
-screens are the product's own files; only the scripts with invented data belong to it alone. So build it from the start
-with the means of the product (folders, language, the browsers it must run in), name it in `factory.toml` (`prototype`),
-and hold it to this:
+**The prototype lives as long as the product.** It shows what the user sees in the current version, with invented data: screens, or
+for a program without them sample calls, output and files. Its parts are the product's own files; only the scripts with
+invented data belong to it alone. So build it from the start with the means of the product (folders, language, the
+platforms it must run on), name it in `factory.toml` (`prototype`), and hold it to this:
 
 - Every visible change is made there first and shown to the user. Only after their yes does it go into the product.
-- Changes are small and aimed at something. A screen laid out anew is a new prototype first.
+- Changes are small and aimed at something. What is laid out anew is a new prototype first.
 - MVP, full and polish develop the same code further. Writing it anew between them needs a strong reason and the user's yes.
 
 Set it on the epic: `edit EPIC --stage layout`; tasks inherit it, agents see it, and nothing can be routed at `layout`.
@@ -47,7 +47,7 @@ proposals for a later stage as Drafts, and don't start agents for them.
 2. `add "TITLE" --epic --goal "…" --ac "SUCCESS CRITERION"`.
 3. Break it down: `add "TITLE" --parent EPIC --goal "…" --ac "…" --req LOG-3 --group NAME`. The Architect refines this.
    - **Size.** Each task pays the same start: reading, tests, review. One task holds a whole module, best with 5 to 8
-     criteria, and at most one hour of work. Put small changes to the same files into one task. Smaller is right only where the risk is
+     criteria, and at most `work_minutes` of work. Put small changes to the same files into one task. Smaller is right only where the risk is
      high or the result is needed early.
    - **Groups.** A group test costs about the same for one small task as for four. Group small tasks that can be tried
      together.
@@ -63,28 +63,28 @@ Propose one sentence as the goal, the groups that reach it, and the steps by whi
 there is nothing to try, choose a different cut. After their yes: `sprint plan "GOAL" --group NAME --try "STEP"`; a
 group needed later: `sprint extend --group NAME`.
 
-**A sprint lasts two hours** (`sprint_minutes`), from the plan to the close. Choose what fits with a quarter of the time in reserve: the
+**A sprint has a fixed length** (`sprint_minutes` in `factory.toml`, two hours unless the project says otherwise), from the plan to the close. Choose what fits with a quarter of the time in reserve: the
 groups' tests and the showing belong to it. `board`, `next` and `wait` say how much is left. After that nothing new starts.
 What was begun is partially complete: the close asks for the reason, sends the task to the Architect for analysis, and the
 next sprint carries it over by itself. Don't extend the time.
 
 ## Does the work still fit?
 
-Ask it **at the plan, after the Architect, when the first screen or part is there, after an hour, and at the close**, and write
+Ask it **at the plan, after the Architect, when the first part is there, at half time, and at the close**, and write
 the answer in two or three lines for the user:
 
 1. Does it lead to the project's goal and to the goal of this sprint? What would the user try today?
-2. Does it match what they approved: decisions, screens, the prototype? Look at pictures side by side yourself, don't ask an
-   agent whether it fits. Show the first screen of a kind to the user before the others begin.
+2. Does it match what they approved: decisions, the prototype? Look at both side by side yourself, don't ask an
+   agent whether it fits. Show the first part of a kind to the user before the others begin.
 3. Is each role's work in proportion? Look at everybody, not only the developers:
 
 | Role | Too strict | Too lenient |
 |---|---|---|
 | You | prompts with extra wishes, many agents that wait for each other | no look at the result, bad news told late or not at all |
-| Architect | criteria for rare cases | large tasks, no word about approved screens |
+| Architect | criteria for rare cases | large tasks, no word about what the user approved |
 | TDD | tests of every value, tests that force a mechanism | a fake part that accepts anything |
 | Developer | mechanisms nobody asked for | not tried once as a user would |
-| Reviewer | returns for what can wait | pictures not compared, normal way not played |
+| Reviewer | returns for what can wait | result not compared with the prototype, normal way not played |
 | QA | all tests for every task, scenarios that never find anything | faults that the user meets first |
 
 Correct it at once: a note to the running task, or a change of the prompt at the close. Tell the user separately what
@@ -113,6 +113,19 @@ costs as much as testing them once by hand.
 **Time and rounds are limited** (`work_minutes` and `returns` in `factory.toml`). At the limit a return goes to the
 Architect by itself; `wait`, `next` and `board` name tasks that take too long meanwhile. Unless such a task is about to
 end, take it back at once: `return ID --to architect --blocking "WHY"`. Never lift a limit to get one task through.
+
+**Review complex and long tasks in the middle of the sprint.** `wait` ends with `review:` when a task has used half its time or
+came back once, and `board` shows it. Look at the change and the records for a minute, not only at the figures, and answer:
+
+1. **Is it worth doing at all, in this form?** What would the user lose without it today? Does it build on something that will
+   be replaced soon? Then stop it: `return … --to architect`, or propose `cancel`. What was spent is no reason to go on.
+2. **Why does it take so long?** Size, unclear criteria, the tests, the tools, a wrong design, or rare cases.
+3. **Would parts be finished sooner?** Then have it cut, and keep what is ready.
+4. **Could the user settle it in a minute?** Then ask now, with a recommendation, instead of letting agents search.
+
+"It is almost done" counts only with a date: if it isn't done at the next look, it stops. Before a sprint ask question 1 of
+each task in it, also of those approved long ago: an approval is not a reason if the plan has changed since.
+
 A test run that was cut off is a fault of the environment: find the cause after the second time instead of repeating it.
 
 Don't do an agent's work when it fails; find out why. Usually the task was unclear. Look on the board for a task that
@@ -121,9 +134,11 @@ subscription limit gets close, start nothing new.
 
 ## When you need the user
 
-Only for what is theirs: epics and sprint goals, User Refinement Needed (`answer ID "…"`), a hold that waits for them
-(`resume ID --note "…"`), trying the result, releases. Collect questions, give each a recommendation, and let other
-work go on.
+For what is theirs, and whenever a short answer saves long work: what something should look like or how it is used in
+practice, which of two ways to take, whether a costly part is worth it. An agent asks through the Architect
+(`return ID --to user`), which reaches the user at once. Pass the question on immediately, in plain words, with options and a
+recommendation, and let other work go on. Don't ask what the documents answer. Theirs are always: epics and sprint goals, User Refinement Needed (`answer ID "…"`), a hold that waits for them
+(`resume ID --note "…"`), trying the result, releases.
 
 ## Closing the sprint
 

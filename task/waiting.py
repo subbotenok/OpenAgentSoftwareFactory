@@ -99,8 +99,8 @@ def _next_start():
         offered = json.loads(place.read_text()) if place.exists() else {}
         now = {item.id: f"{item.status} {len(item.meta.get('records', []))}"
                for item in work.startable(items)}  # fmt: skip
-        if slow := _newly_too_long(items):
-            return "\n".join(["too long:", *slow])
+        if slow := _newly_slow(items):
+            return "\n".join(slow)
         left = sprint.minutes_left(items)
         if left is not None and left <= 0 and not any(_moving(items, i) for i in items.values()):
             return "\n".join(sprint.clock(items))
@@ -116,13 +116,18 @@ def _next_start():
     return "nothing to start for two hours; look at the board"
 
 
-def _newly_too_long(items):
-    """Each task once: whoever decides to let it go on isn't asked again."""
+def _newly_slow(items):
+    """Each task once halfway and once at the limit: whoever lets it go on isn't asked again."""
     place = repo.root() / ".git" / SLOW
     named = json.loads(place.read_text()) if place.exists() else []
-    slow = {text.split()[0]: text for text in limits.too_long(items)}
-    place.write_text(json.dumps([*slow]))
-    return [text for name, text in slow.items() if name not in named]
+    now, lines = [], []
+    for title, found in (("too long:", limits.too_long(items)), ("review:", limits.halfway(items))):
+        keys = {f"{title} {text.split()[0]}": text for text in found}
+        now += keys
+        if new := [text for key, text in keys.items() if key not in named]:
+            lines += [title, *new]
+    place.write_text(json.dumps(now))
+    return lines
 
 
 def _moving(items, item):

@@ -222,11 +222,8 @@ def test_split_needs_every_criterion_covered(project, monkeypatch):
     assert "Receive" in project.do("main", "next")  # its Architect has forgotten it
 
 
-def test_a_question_reaches_the_user_after_two_architects(project):
+def test_a_question_reaches_the_user_at_once(project):
     new = project.task(project.epic())
-    project.do("architect", "claim", new)
-    project.do("architect", "return", new, "--to", "user", "--blocking", "which format?")
-    assert project.status(new) == "TODO"
     project.do("architect", "claim", new)
     project.do("architect", "return", new, "--to", "user", "--blocking", "which format?")
     assert project.status(new) == "User Refinement Needed"

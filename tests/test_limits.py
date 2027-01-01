@@ -75,3 +75,23 @@ def test_the_limits_can_be_switched_off(started, in_progress):
     )  # fmt: skip
     worked(in_progress, 1000)
     assert "took" not in started.do("main", "board")
+
+
+def test_main_looks_at_a_task_when_half_its_time_is_gone(started, in_progress):
+    assert "worth doing" not in started.do("main", "board")
+    worked(in_progress, 35)
+    assert "worth doing" in started.do("main", "board")
+    said = started.do("main", "wait")
+    assert said.startswith("review:")
+    assert in_progress in said
+    worked(in_progress, 65)  # looked at once, and named again at the limit
+    assert started.do("main", "wait").startswith("too long:")
+
+
+def test_main_looks_at_a_task_that_came_back(started, in_progress):
+    write(started.worktree(in_progress), {"src/one.sh": "true\n"})
+    started.do("developer", "submit", in_progress)
+    started.do("reviewer", "claim", in_progress)
+    started.do("reviewer", "return", in_progress, "--to", "dev", "--blocking", "AC-1 fails")
+    started.do("developer", "claim", in_progress)
+    assert started.do("main", "wait").startswith("review:")

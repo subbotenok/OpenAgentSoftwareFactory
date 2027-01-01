@@ -146,9 +146,7 @@ def answer(items, args):
     if item.status != "User Refinement Needed":
         raise Refused(f"{item.id} is {item.status}; it has no open question")
     records = store.record(item, args.role, "answered", note=args.note)
-    store.change(
-        item, "TODO", records=records, unresolved=0, level=min(1, item.meta.get("level", 0))
-    )
+    store.change(item, "TODO", records=records, level=min(1, item.meta.get("level", 0)))
     return f"{item.id} goes back to the Architect"
 
 
@@ -186,7 +184,7 @@ def route(items, args):
     qa.check_group_is_open(items, item.meta["group"])
     store.change(
         item, "Ready for TDD" if args.to == "tdd" else LANES[args.to],
-        lane=LANES.get(args.to, "Ready for Dev"), unresolved=0,
+        lane=LANES.get(args.to, "Ready for Dev"),
         records=store.record(item, args.role, f"routed to {args.to}", note=args.note),
         **limits.start_anew(item), **meta,
     )  # fmt: skip

@@ -221,10 +221,10 @@ def _send_back(item, role, to, findings, *, counts=True):
     repeated = any(finding["kind"] == "repeat" for finding in findings)
     if repeated or (level == 0 and returns >= 2):  # noqa: PLR2004
         level += 1
-    # Levels: 0 Sonnet, 1 Opus, 2 the Architect, 3 a second Architect, 4 the user.
+    # Levels: 0 Sonnet, 1 Opus, 2 the Architect, 3 the user.
     status = "Ready for TDD" if to == "tdd" and item.meta.get("tdd") else item.meta["lane"]
     if repeated and level > 1:
-        status = "TODO" if level < 4 else "User Refinement Needed"  # noqa: PLR2004
+        status = "TODO" if level < 3 else "User Refinement Needed"  # noqa: PLR2004
     why = limits.reached(item, returning=True) if counts and status != "TODO" else ""
     if why and status != "User Refinement Needed":
         status = "TODO"
@@ -236,12 +236,10 @@ def _send_back(item, role, to, findings, *, counts=True):
 
 
 def _ask_user(item, args):
-    """The user is asked only when a second Architect can't settle it either (section 8)."""
-    unresolved = item.meta.get("unresolved", 0) + 1
-    status = "TODO" if unresolved == 1 else "User Refinement Needed"
-    records = store.record(item, args.role, "unresolved", findings=_findings(args))
-    store.change(item, status, records=records, unresolved=unresolved)
-    return f"{item.id} goes to {'a second Architect' if unresolved == 1 else 'the user'}"
+    """At once: a question costs the user a minute, a second opinion costs many (section 8)."""
+    records = store.record(item, args.role, "asked the user", findings=_findings(args))
+    store.change(item, "User Refinement Needed", records=records)
+    return f"{item.id} goes to the user"
 
 
 def hold(items, args):

@@ -20,7 +20,7 @@ right. One scenario is one Markdown file:
 # A second writer is refused
 Covers: LOG-3, log-a3f8.2 AC-3
 
-1. Open the tournament on two computers.
+1. Open the same log on two computers.
 2. On the first, record a mark. On the second, record a mark in the same round.
 
 Expected: the second computer says who is writing, and its mark is not stored.
@@ -29,7 +29,7 @@ Expected: the second computer says who is writing, and its mark is not stored.
 - Together they name every criterion of the group.
 - At the stage MVP: the normal way from end to end, in few scenarios. At "full" also the wrong input, interruption and
   repetition that users meet often. Rare cases only at "polish".
-- One scenario of the group compares its screens with the prototype, side by side.
+- If the project has a prototype, one scenario of the group compares the visible result with it, side by side.
 - Give exact input and a result two people would judge alike. Ask of each: what would I see if it were broken?
   If the same, it proves nothing.
 - Whatever a shell can do and compare is **runnable**, because every test repeats it: a block `` ```sh `` with the

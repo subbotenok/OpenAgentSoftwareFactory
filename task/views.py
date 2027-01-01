@@ -159,7 +159,7 @@ def _fits(items, meta):
     if (now := sprint.current(items)) and meta.get("group") in now.meta["groups"]:
         lines.append(f"Goal of the sprint: {now.title}")
     if prototype := settings.load()["paths"].get("prototype"):
-        lines.append(f"Screens the user approved: {prototype}")
+        lines.append(f"The user approved: {prototype}")
     if meta.get("partly"):
         lines.append(f"Partially complete in an earlier sprint: {meta['partly']}")
     return lines
@@ -173,7 +173,7 @@ def board(items, _args):
             lines.append(f"{status} ({len(here)})")
             lines += [f"  {_line(items, item)}" for item in here]
     working = sum(CATEGORIES.get(item.status) == "wip" for item in items.values())
-    lines += limits.too_long(items) + sprint.clock(items)
+    lines += limits.too_long(items) + limits.halfway(items) + sprint.clock(items)
     lines.append(f"In work: {working}, agents allowed: {settings.load()['limits']['agents']}")
     return "\n".join(lines)
 
