@@ -1,7 +1,8 @@
 # Standards
 
 The rules for all code come with OpenAgentSoftwareFactory. This file adds what is particular to this
-project.
+project, worked out from its own code and the user's decisions. A line stays only if no tool can check it, if a good
+agent wouldn't do it anyway, and if two people would judge alike whether it was kept.
 
 ## Glossary
 
@@ -17,7 +18,8 @@ One concept has one name, in documents, code, tests and messages.
 
 ## Languages
 
-(For each language: version, tools, and only those conventions that the tools don't enforce.)
+(For each language: version and tools, as the build files say, and only those conventions that the tools don't enforce. Each
+with the file or the decision it comes from.)
 
 ## Dependencies
 

@@ -877,7 +877,7 @@ Main Agent looks at what exists, asks about the rest and writes the settings for
 | Commands: format, lint, types, build, test | `ruff check`, `./gradlew build` | that check is reported as absent, never as passed |
 | Requirements, each with a permanent number | `docs/requirements.md` | setup proposes the numbers |
 | Coding standards, glossary and architecture documents | `docs/standards.md` | setup proposes a first version |
-| Guarded places, where somebody else writes the tests (`guarded`) | results, stored records, rights | none; the author decides for each task |
+| Guarded places, where somebody else writes the tests (`guarded`) | payments, accounts | none; the author decides for each task |
 | Test environments, and how to deploy to them | `qa-1`, `qa-2`, `demo` | QA tests on this machine |
 | Limits | number of agents, time for the checks | defaults |
 | Language for reports to the user | Russian | English |
@@ -885,6 +885,12 @@ Main Agent looks at what exists, asks about the rest and writes the settings for
 The guide covers three cases: a new project, an existing codebase, and work that isn't code, such as
 documentation. A project whose settings are incomplete can still start; a missing check is reported as absent
 at every submission.
+
+**The factory holds no rules for a language or a kind of product** (owner, 2027-01-01). Agents take an example for a rule, such rules grow old
+here, and every line is read in every task. So `setup` says how to work them out: from the build files and the code of an existing project, from
+present documentation for a new one, each line tried before it is kept and looked at again after the first sprints. Examples come from an
+invented shop and are marked as such. What we learned from our own project stands in `docs/lessons-*` and `docs/comparisons/`, which no
+agent reads at work.
 
 ## 16. The `task` command, limits and files
 

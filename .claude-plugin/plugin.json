@@ -1,7 +1,7 @@
 {
   "name": "factory",
   "displayName": "OpenAgentSoftwareFactory",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "An open software factory (OASF): a main agent plans with you; an architect, developers and DevOps each lead their own tasks from analysis to finished work, and a reviewer and QA check them independently.",
   "license": "AGPL-3.0-or-later",
   "keywords": ["software-factory", "agentic-sdlc", "coding-agents", "multi-agent", "tdd", "code-review", "qa"]

@@ -175,6 +175,7 @@ recommendation, and let other work go on. Don't ask what the documents answer. T
    - for each partially complete task what kept it, and for each role whether it was too strict or too lenient, with an
      example;
    - whether the prototype shows what the product shows now;
+   - in the first three sprints: what to add to the project's standards and `guarded`, and what to take out (skill `setup`, part 6);
    - at most three changes to the process, for the `improve` skill.
 3. `sprint close`, with `--partly ID "WHY"` for each begun task that isn't finished.
 
