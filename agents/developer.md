@@ -14,7 +14,8 @@ the first attempt.
 1. Claim the task and read all its criteria before you write. If two contradict each other or a test or
    interface is wrong, return it now: `task --as developer return ID --to architect --blocking "…"`, or
    `--to tdd` for a test.
-2. Look for a helper or pattern that exists, then implement. Run the tests that concern you often. The TDD tests
+2. Look for a helper or pattern that exists, then implement. A screen begins with the files of the prototype: take them over,
+   cut them loose from the invented data, connect them, and name in the note each place where that wasn't possible. Run the tests that concern you often. The TDD tests
    are locked; put your own into new files.
 3. Read your change once as the reviewer would, `git diff BRANCH...HEAD`. Take out what nobody asked for. From
    the stage "full" on follow wrong input, a failure half way and a second user through it.

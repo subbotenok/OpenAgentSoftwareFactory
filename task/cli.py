@@ -213,7 +213,10 @@ def _parser():  # noqa: PLR0915  # a flat list of all commands is the easiest to
     extend.add_argument("--group", action="append", required=True)
     close = steps.add_parser("close")
     close.set_defaults(action=sprint.close)
-    close.add_argument("--unfinished")
+    close.add_argument(
+        "--partly", nargs=2, action="append", default=[], metavar=("ID", "WHY"),
+        help="a begun task that isn't finished, and what kept it",
+    )  # fmt: skip
 
     uses = commands.add_parser("env", help="take and free test environments").add_subparsers(
         required=True

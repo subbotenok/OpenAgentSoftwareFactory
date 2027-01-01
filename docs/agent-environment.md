@@ -133,6 +133,22 @@ common negative ones, and only then the refinement of those negative scenarios."
 The stage stands on the epic, and a task can have its own. `task show` prints it with its meaning to every agent, and
 `task route` refuses work at `layout`. The user's yes leads to the next stage. Without a stage everything is as before.
 
+**The approved prototype is the base of the product.** Decided by the owner on 2027-01-01, after an alpha whose screens had been
+written from scratch and looked much poorer than the prototype they had approved ([lessons](lessons-2027-01-01.md)).
+
+- The prototype shows the current version's screens, with invented data. Its screens are the same files as the product's;
+  only the scripts with invented data are its own.
+- A visible change is made there first, as a small and aimed one, and goes into the product after the owner's yes. A
+  screen laid out anew is a new prototype first.
+- Alpha, beta and what follows develop the same code. Writing it anew between them needs a very strong reason.
+
+`factory.toml` names the prototype, and `task show` tells every agent. That a screen looks as approved is judged by the
+Reviewer with pictures side by side, and by the owner; no tool checks it.
+
+**Every role asks whether its work still fits** the goal of the project, the goal of the sprint and what the owner approved, at its
+start and before it hands on. The Main Agent asks it for all roles at fixed points of the sprint, also whether tests, reviews
+and scenarios are too strict or too lenient.
+
 ### What a task contains
 
 | Field | Written by |
@@ -266,7 +282,7 @@ Two rules keep the loop honest:
   finding alone?" Minor remarks are recorded and looked at in the sprint evaluation.
 - **A task that is stuck gets more help each time**, as below.
 
-- **A task that comes back too often or takes too long goes to the Architect** (`returns`, 2, and `work_minutes`, 180,
+- **A task that comes back too often or takes too long goes to the Architect** (`returns`, 2, and `work_minutes`, 60,
   in `factory.toml`; both count from the last time the Architect sent it on). Then the way is wrong, not the last
   repair: the Architect cuts, splits or simplifies it. Conflicts with other tasks at the join don't count, nor does
   the time in a queue. `next`, `board` and the Main Agent's `wait` name what takes too long while it is in work. Reason: in
@@ -641,8 +657,10 @@ scripts are code, so they pass static analysis and the Reviewer like any other.
 
 ## 12. Sprints
 
-A sprint is a chosen set of tasks, carried through to the end and then evaluated. It has no fixed
-length in days, no estimates and no daily meetings. It ends when its goal is reached.
+A sprint is a chosen set of tasks, carried through to the end and then evaluated. It lasts
+at most two hours (`sprint_minutes`, owner, 2027-01-01), counted from `sprint plan`; there are no estimates and no
+meetings. It ends when its goal is reached or the time is over. After that no development can be claimed; work in hand is
+handed in or given back.
 
 ```
    +-----------+     +-----------+     +-----------+     +-----------+
@@ -675,8 +693,8 @@ length in days, no estimates and no daily meetings. It ends when its goal is rea
 | What changes in the backlog? | tasks to add, change or remove |
 | What should change in the process? | at most three proposals, tested as in section 14 |
 
-An unfinished task is never carried over silently. The evaluation says whether it moves to the next
-sprint, is rewritten or is dropped.
+An unfinished task moves to the next sprint by itself. If it was begun, it is **partially complete**: `sprint close` asks what
+kept it (`--partly ID "WHY"`), and the task goes to the Architect, who analyses that before anybody goes on.
 
 ## 13. How the Main Agent runs the work
 

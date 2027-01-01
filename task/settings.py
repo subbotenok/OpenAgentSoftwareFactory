@@ -20,7 +20,8 @@ DEFAULTS = {
     "limits": {
         "agents": 5,
         "returns": 2,
-        "work_minutes": 180,
+        "work_minutes": 60,
+        "sprint_minutes": 120,
         "check_seconds": 600,
         "wait_minutes": 40,
         "test_runs": 1,

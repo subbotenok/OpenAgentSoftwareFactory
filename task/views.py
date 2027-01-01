@@ -18,6 +18,7 @@ def show(items, args):
     item = find(items, args.id)
     meta = item.meta
     lines = [f"{item.id}  {item.title}", f"Status: {item.status}"]
+    lines += _fits(items, meta)
     if meta.get("minutes") or meta.get("returns"):
         lines.append(f"So far: {limits.line(item)}")
     if stage := stage_of(items, item):
@@ -47,7 +48,15 @@ def show(items, args):
 def _fields(meta):
     lines = []
     hidden = {"criteria", "requirements", "records", "lane", "facts", "stage"}
-    hidden |= {"returns", "returns_before", "minutes", "minutes_before", "since"}
+    hidden |= {
+        "partly",
+        "carried",
+        "returns",
+        "returns_before",
+        "minutes",
+        "minutes_before",
+        "since",
+    }
     for name in sorted(meta.keys() - hidden):
         value = meta[name]
         if value:
@@ -144,6 +153,18 @@ def _line(items, item):
     )
 
 
+def _fits(items, meta):
+    """What the work is held against, before it starts and before it is handed on."""
+    lines = []
+    if (now := sprint.current(items)) and meta.get("group") in now.meta["groups"]:
+        lines.append(f"Goal of the sprint: {now.title}")
+    if prototype := settings.load()["paths"].get("prototype"):
+        lines.append(f"Screens the user approved: {prototype}")
+    if meta.get("partly"):
+        lines.append(f"Partially complete in an earlier sprint: {meta['partly']}")
+    return lines
+
+
 def board(items, _args):
     lines = []
     for status in CATEGORIES:
@@ -152,7 +173,7 @@ def board(items, _args):
             lines.append(f"{status} ({len(here)})")
             lines += [f"  {_line(items, item)}" for item in here]
     working = sum(CATEGORIES.get(item.status) == "wip" for item in items.values())
-    lines += limits.too_long(items)
+    lines += limits.too_long(items) + sprint.clock(items)
     lines.append(f"In work: {working}, agents allowed: {settings.load()['limits']['agents']}")
     return "\n".join(lines)
 
