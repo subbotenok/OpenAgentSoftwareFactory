@@ -101,5 +101,5 @@ def test_the_figures_come_from_the_transcripts(started, tmp_path, monkeypatch):
     said = started.do("main", "stats")
     # 2 x 12,500 written, 1,000 read, 3 x 500 output
     assert "developer: 28 in 1 runs, 3 steps, starts with 10,000 tokens, cache lost 1 times" in said
-    assert f"{task} | 1 | - | 0 | 28 | 28" in said
+    assert f"{task} | 1 | - | 0 | 0 | 28 | 28" in said
     assert "small (up to 4 criteria): 1 tasks, 28 units per criterion" in said

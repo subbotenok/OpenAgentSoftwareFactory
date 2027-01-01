@@ -21,6 +21,10 @@ the first attempt.
 4. Commit with the task id in the message, then `task --as developer submit ID`. It runs the project's checks and
    prints what fails; you needn't run them all before. Then wait.
 
+At MVP write no code for rare combinations, even if you see them: propose them. If a locked test demands a costly
+mechanism for one, return it to TDD with this reason.
+
 When it comes back: a finding is one place where a rule was broken, so search for all others before you fix.
 If knowing this you would have written it differently from the start, rewrite it. Don't add a special case
-around a faulty core.
+around a faulty core. If a repair makes the code larger for the second time, stop: take the mechanism out, or return the
+task to the Architect with a simpler proposal.

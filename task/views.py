@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
-from task import documents, qa, repo, settings, sprint, usage, waiting, work
+from task import documents, limits, qa, repo, settings, sprint, usage, waiting, work
 from task.planning import find, stage_of
 from task.rules import CATEGORIES, QUEUES, STAGES, queue_of
 
@@ -18,6 +18,8 @@ def show(items, args):
     item = find(items, args.id)
     meta = item.meta
     lines = [f"{item.id}  {item.title}", f"Status: {item.status}"]
+    if meta.get("minutes") or meta.get("returns"):
+        lines.append(f"So far: {limits.line(item)}")
     if stage := stage_of(items, item):
         lines.append(f"Stage: {stage} - {STAGES[stage]}.")
     if item.parent:
@@ -45,6 +47,7 @@ def show(items, args):
 def _fields(meta):
     lines = []
     hidden = {"criteria", "requirements", "records", "lane", "facts", "stage"}
+    hidden |= {"returns", "returns_before", "minutes", "minutes_before", "since"}
     for name in sorted(meta.keys() - hidden):
         value = meta[name]
         if value:
@@ -135,7 +138,8 @@ def _record(entry):
 def _line(items, item):
     waits = work.obstacles(items, item) if item.status in QUEUES else ()
     keeps = "; its agent waits for it" if waiting.kept(item) else ""
-    return f"{item.id}  {item.title}  since {item.updated}{keeps}" + "".join(
+    spent = f"; {limits.line(item)}" if CATEGORIES.get(item.status) == "wip" else ""
+    return f"{item.id}  {item.title}  since {item.updated}{spent}{keeps}" + "".join(
         f"; {why}" for why in waits
     )
 
@@ -148,6 +152,7 @@ def board(items, _args):
             lines.append(f"{status} ({len(here)})")
             lines += [f"  {_line(items, item)}" for item in here]
     working = sum(CATEGORIES.get(item.status) == "wip" for item in items.values())
+    lines += limits.too_long(items)
     lines.append(f"In work: {working}, agents allowed: {settings.load()['limits']['agents']}")
     return "\n".join(lines)
 
@@ -184,7 +189,7 @@ def _costs(chosen):
         f"cache lost {sum(r.cache_lost for r in runs)} times"
         for role, runs in sorted(roles.items(), key=lambda pair: -_units(pair[1]))
     ]
-    lines += ["", "task | criteria | lines | returns | units | per criterion"]
+    lines += ["", "task | criteria | lines | returns | minutes | units | per criterion"]
     sizes = defaultdict(list)
     for item in chosen:
         if qa.kind(item) or item.id not in used:
@@ -196,6 +201,7 @@ def _costs(chosen):
         written = [e["lines"] for e in item.meta.get("records", []) if "lines" in e][-1:]
         lines.append(
             f"{item.id} | {count} | {written[0] if written else '-'} | {returns} | "
+            f"{limits.total_minutes(item):.0f} | "
             f"{units:.0f} | {units / max(1, count):.0f}"
         )
     lines += [""] + [

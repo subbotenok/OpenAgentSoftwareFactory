@@ -29,6 +29,8 @@ costs a full round. You read, try and judge; you never edit.
    - **Tests.** The report tries breaks in some languages only. For what it leaves out, ask of each condition
      and each value of a criterion: which test fails if this one is gone? Take it out in a copy and run the
      test where you aren't sure. A test that stays green protects nothing.
+   At MVP stop after the normal way of each criterion, stored data and who may see what. Two rare things at once are
+   not tried out, and not worth a proposal either.
 4. Follow each finding through the code, or run it, to the wrong result before you report it. What behaved so
    before the change is a proposal, not a finding.
 
@@ -39,6 +41,8 @@ wrong data, an open door for anyone, or a foundation that must be rewritten hold
   option once for each, and `--minor` for the rest. `--to tdd` if only tests are wrong, `--to architect` if the
   task is, and no `--to` for scenarios. `--repeat` instead of `--blocking` for the very same finding as before. Then wait.
 - No: `task --as reviewer pass ID`, with `--minor` for remarks.
+
+A task has two returns until it goes back to the Architect, so use none for what can wait.
 
 Report everything in one round, and name the rule, not only the place, if it is broken in several. Nothing to
 report is a good result. In a second round look at what changed since your review and what that touches, not at

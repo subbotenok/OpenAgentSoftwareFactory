@@ -6,7 +6,8 @@ format = ""
 lint = ""
 types = ""
 build = ""
-test = ""
+test = ""       # for each task; may be a short selection of a few minutes, {base} is the commit to compare with
+# full_test = ""  # everything; runs when a group is tested. Without it `test` runs there too
 report = ""     # never fails; the Reviewer judges its output. {base} is what the change is compared with
 # For Python: report = "break-tests {base} --run 'pytest -q -x {tests}'"
 
@@ -27,6 +28,8 @@ names = []
 
 [limits]
 agents = 5
+returns = 2          # so many returns since the Architect sent a task on, and it goes back to the Architect; 0: never
+work_minutes = 180   # the same for the time in which somebody works on it; `task next` and `board` name such tasks
 check_seconds = 600
 test_runs = 1        # full test runs at each submission; more of them show tests that fail by chance
 wait_minutes = 40    # how long an agent keeps its context for follow-up work

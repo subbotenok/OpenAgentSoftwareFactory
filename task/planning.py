@@ -2,7 +2,7 @@
 
 import re
 
-from task import documents, qa, repo, settings, store
+from task import documents, limits, qa, repo, settings, store
 from task.rules import BEFORE_ROUTING, CLOSED, Refused
 
 LANES = {"dev": "Ready for Dev", "devops": "Ready for DevOps"}
@@ -187,7 +187,8 @@ def route(items, args):
     store.change(
         item, "Ready for TDD" if args.to == "tdd" else LANES[args.to],
         lane=LANES.get(args.to, "Ready for Dev"), unresolved=0,
-        records=store.record(item, args.role, f"routed to {args.to}", note=args.note), **meta,
+        records=store.record(item, args.role, f"routed to {args.to}", note=args.note),
+        **limits.start_anew(item), **meta,
     )  # fmt: skip
     epic = epic_of(items, item)
     qa.fill_queue(item.meta["group"], epic.id if epic else None)

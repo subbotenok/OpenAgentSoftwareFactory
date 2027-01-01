@@ -76,31 +76,37 @@ def test_tests_that_break_in_the_group_return_the_task(started):
     assert git(started.root, "rev-parse", "group/log") == before
 
 
-def test_two_returns_bring_in_opus(started, in_review):
+def test_the_second_return_goes_to_the_architect(started, in_review):
+    """The way is wrong then, not only the last repair."""
     started.do("reviewer", "return", in_review, "--to", "dev", "--blocking", "AC-1 fails")
     assert "sonnet" in started.do("main", "next")
-    again(started, in_review, "--blocking", "something new")
+    said = again(started, in_review, "--blocking", "something new")
+    assert "came back 2 times" in said
+    assert started.status(in_review) == "TODO"
+    assert "came back 2 times" in started.do("main", "show", in_review)
+
+
+def test_after_the_architect_a_stronger_model_gets_the_full_measure_again(started, in_review):
+    started.do("reviewer", "return", in_review, "--to", "dev", "--blocking", "one")
+    again(started, in_review, "--blocking", "two")
+    started.do("architect", "claim", in_review)
+    started.do("architect", "route", in_review, "dev")
     assert "opus" in started.do("main", "next")
+    again(started, in_review, "--blocking", "three")
+    assert started.status(in_review) == "Ready for Dev"
+    again(started, in_review, "--blocking", "four")
+    assert started.status(in_review) == "TODO"
 
 
 def test_a_repeated_finding_climbs_to_the_user(started, in_review):
     started.do("reviewer", "return", in_review, "--to", "dev", "--blocking", "AC-1 fails")
-    again(started, in_review, "--repeat", "AC-1 fails")
-    assert "opus" in started.do("main", "next")
-    for _ in range(2):
+    for _ in range(3):
         again(started, in_review, "--repeat", "AC-1 fails")
-        assert started.status(in_review) == "TODO"
-        started.do("architect", "claim", in_review)
-        started.do("architect", "route", in_review, "dev")
+        if started.status(in_review) == "TODO":
+            started.do("architect", "claim", in_review)
+            started.do("architect", "route", in_review, "dev")
     again(started, in_review, "--repeat", "AC-1 fails")
     assert started.status(in_review) == "User Refinement Needed"
-
-
-def test_new_findings_do_not_climb_past_opus(started, in_review):
-    started.do("reviewer", "return", in_review, "--to", "dev", "--blocking", "one")
-    for finding in ("two", "three", "four"):
-        again(started, in_review, "--blocking", finding)
-    assert started.status(in_review) == "Ready for Dev"
 
 
 def test_devops_work_returns_to_devops(started):

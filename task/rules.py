@@ -73,7 +73,7 @@ COMMANDS = {
     "split": ("architect",),
     "submit": ("tdd", "developer", "devops", "qa"),
     "pass": ("reviewer", "qa"),
-    "return": WORKERS,
+    "return": ROLES,
     "hold": WORKERS,
     "resume": ROLES,
     "sprint": ("main",),

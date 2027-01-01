@@ -170,7 +170,12 @@ def start(items, entry_id):
             f"Settle it in {place}: `git merge develop`, keep what both sides meant, commit, and "
             "claim again. If code must be rewritten for that, return the task it belongs to."
         )
-    fresh = entry.meta.get("merged_by_hand") or repo.head(cwd=place) != before
+    # Tasks may have passed with a short selection, so the whole suite runs here in any case.
+    fresh = (
+        entry.meta.get("merged_by_hand")
+        or repo.head(cwd=place) != before
+        or settings.load()["commands"].get("full_test")
+    )
     problem = checks.together(place, "develop") if fresh else None
     store.change(entry, commit=None if problem else repo.head(cwd=place), merged_by_hand=False)
     if problem:

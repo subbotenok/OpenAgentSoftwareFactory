@@ -75,11 +75,19 @@ def _in_turn(command, folder, settings, *, waits=True):
         return run_command(command, folder, settings["limits"]["check_seconds"])
 
 
-def commands(folder, settings, test_runs=1, steps=STEPS):
-    """Run the project's checks in order and stop at the first that fails."""
+def commands(folder, settings, test_runs=1, steps=STEPS, base=None):
+    """Run the project's checks in order and stop at the first that fails.
+
+    With a base, `test` may be a short selection for one task (`{base}` in the command). Without one
+    everything is tested: `full_test`, if the project has both.
+    """
     results = {}
     for step in steps:
         command = settings["commands"].get(step)
+        if step == "test" and not base:
+            command = settings["commands"].get("full_test") or command
+        if command and base:
+            command = command.replace("{base}", repo.start(folder, base))
         if not command:
             results[step] = "absent"
             continue
@@ -104,13 +112,13 @@ def development(item, folder, base, settings):
     _requirements(item, folder, settings, files)
     if faults := documents.faults(folder, files):
         raise Refused("documents: " + "\n".join(faults))
-    return commands(folder, settings, settings["limits"]["test_runs"])
+    return commands(folder, settings, settings["limits"]["test_runs"], base=base)
 
 
-def passing(folder):
+def passing(folder, base):
     """The results of all checks and no failure, or None and what failed."""
     try:
-        return commands(folder, project_settings.load()), ""
+        return commands(folder, project_settings.load(), base=base), ""
     except Refused as failure:
         return None, str(failure)
 
@@ -228,12 +236,12 @@ def tdd(item, folder, base, settings):
         raise Refused(f"no test names {missing}; write {item.id} AC-1, AC-2")
     commands(folder, settings, steps=WITHOUT_BUILDING)
     # Once code exists, corrected tests may well pass; only the first ones must fail.
-    if not item.meta.get("locked") and _new_tests_pass(present, folder, settings):
+    if not item.meta.get("locked") and _new_tests_pass(present, folder, settings, base):
         raise Refused("the new tests pass before anything is implemented, so they prove nothing")
     return {"commit": repo.head(cwd=folder), "files": tests}
 
 
-def _new_tests_pass(present, folder, settings):
+def _new_tests_pass(present, folder, settings, base):
     """Run the new test files alone if the project says how, or else all its tests."""
     results = []
     for pattern, command in settings["new_tests"].items():
@@ -246,6 +254,7 @@ def _new_tests_pass(present, folder, settings):
     command = settings["commands"].get("test")
     if not command:
         raise Refused("the project names no test command, so nothing can show a failing test")
+    command = command.replace("{base}", repo.start(folder, base))
     return _in_turn(command, folder, settings)[0]
 
 
@@ -269,13 +278,16 @@ def bring_in(folder, other):
     before = repo.head(cwd=folder)
     if files := repo.merge(folder, other):
         return f"conflict with {other}, merge it into your branch: {', '.join(files)}"
-    return together(folder, other) if repo.head(cwd=folder) != before else None
+    return together(folder, other, other) if repo.head(cwd=folder) != before else None
 
 
-def together(folder, other):
-    """Run the checks on work that was joined with another branch. Returns what went wrong."""
+def together(folder, other, base=None):
+    """Run the checks on work that was joined with another branch. Returns what went wrong.
+
+    `base` is for a single task; without it the whole suite runs.
+    """
     try:
-        commands(folder, project_settings.load())
+        commands(folder, project_settings.load(), base=base)
     except Refused as failure:
         return f"together with {other}: {failure}"
     return None
