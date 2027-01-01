@@ -36,6 +36,8 @@ def obstacles(items, item):
         found.append(f"waits for {other.id} ({other.status})")
     if item.meta["group"] not in sprint.groups(items):
         found.append(f"group {item.meta['group']} is not in the current sprint")
+    elif (left := sprint.minutes_left(items)) is not None and left <= 0:
+        found.append("the sprint's time is over")
     return found
 
 
@@ -252,6 +254,9 @@ def hold(items, args):
 def ready(items, _args):
     """What can be taken now, finished work first (design section 13), and what takes too long."""
     lines = [*map(row, startable(items)), *limits.too_long(items)]
+    left = sprint.minutes_left(items)
+    if left is not None and left <= 0:
+        lines += sprint.clock(items)
     return "\n".join(lines) or "nothing is ready"
 
 

@@ -21,6 +21,9 @@ costs a full round. You read, try and judge; you never edit.
 3. Look for what no tool sees, in this order:
    - **Requirements.** Name the line that fulfils each condition and value of each criterion. A condition
      without a line is a finding.
+   - **What the user approved.** For a change of a screen put a picture of the prototype and one of the product side by side,
+     at the same size and with similar data, and keep both for the user. A visible difference that the task doesn't name is
+     a blocking finding, at every stage. So is a screen written anew where the prototype's could be used.
    - **Security.** Where does data from outside go, who may call this, what does it reveal?
    - **Correctness.** Wrong and empty input, failure half way, two at once, a restart. Who else relies on what
      changed? If a library call matters, look it up.
@@ -43,6 +46,8 @@ wrong data, an open door for anyone, or a foundation that must be rewritten hold
 - No: `task --as reviewer pass ID`, with `--minor` for remarks.
 
 A task has two returns until it goes back to the Architect, so use none for what can wait.
+
+Say in the last line of your note if the task, its tests or its criteria were too strict or too lenient for the stage.
 
 Report everything in one round, and name the rule, not only the place, if it is broken in several. Nothing to
 report is a good result. In a second round look at what changed since your review and what that touches, not at

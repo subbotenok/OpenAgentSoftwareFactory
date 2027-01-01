@@ -8,7 +8,7 @@ import json
 import time
 from datetime import UTC, datetime
 
-from task import limits, repo, settings, store, views, work
+from task import limits, repo, settings, sprint, store, views, work
 from task.planning import find
 from task.rules import QUEUES, Refused
 
@@ -101,6 +101,9 @@ def _next_start():
                for item in work.startable(items)}  # fmt: skip
         if slow := _newly_too_long(items):
             return "\n".join(["too long:", *slow])
+        left = sprint.minutes_left(items)
+        if left is not None and left <= 0 and not any(_moving(items, i) for i in items.values()):
+            return "\n".join(sprint.clock(items))
         new = [items[name] for name in now if offered.get(name) != now[name]]
         if new:
             place.write_text(json.dumps(now))

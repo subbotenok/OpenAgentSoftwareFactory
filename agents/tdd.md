@@ -22,6 +22,8 @@ Another agent implements it and can't change your tests, so they are the exact d
      developer build a mechanism nobody asked for is a wrong test.
    - Take expected values from the requirement, never from code. Use real parts: a test of a stand-in proves
      only the stand-in.
+   - Of a screen test what it does, not how it looks, and find elements by the names that the prototype already has: the
+     markup belongs to the prototype. Looks are judged by the reviewer, with pictures.
    - For each test, name to yourself the smallest wrong implementation that would pass it, and close that gap.
    - Data that a program can make are made when the test runs. Committed recordings grow stale with each merge, and
      being locked they cost a round each time. The same holds for lists of modules or plugins: read them from the folders.

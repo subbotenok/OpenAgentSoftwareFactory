@@ -23,11 +23,19 @@ The user wants to see the whole early, and to spend nothing on what they may not
 these stages, in this order, and to the next one only after the user's yes:
 
 1. **Layout.** All screens of the feature, clickable, with invented data; for a feature without screens an example of what
-   the user types and gets. You or one agent make it outside `develop`, without tests and review. Ask for each screen:
-   keep, change or drop.
+   the user types and gets. Without tests and review. Ask for each screen: keep, change or drop.
 2. **MVP.** The normal way works from end to end with real data, so that the user can try it.
 3. **Full.** All normal ways and the most common failures.
 4. **Polish.** The rare failures and the remarks collected as Drafts.
+
+**The prototype lives as long as the product.** It shows each screen as it is in the current version, with invented data. Its
+screens are the product's own files; only the scripts with invented data belong to it alone. So build it from the start
+with the means of the product (folders, language, the browsers it must run in), name it in `factory.toml` (`prototype`),
+and hold it to this:
+
+- Every visible change is made there first and shown to the user. Only after their yes does it go into the product.
+- Changes are small and aimed at something. A screen laid out anew is a new prototype first.
+- MVP, full and polish develop the same code further. Writing it anew between them needs a strong reason and the user's yes.
 
 Set it on the epic: `edit EPIC --stage layout`; tasks inherit it, agents see it, and nothing can be routed at `layout`.
 Bring all core features to MVP before one of them goes to "full", and those to "full" before anything is polished. Leave
@@ -39,7 +47,7 @@ proposals for a later stage as Drafts, and don't start agents for them.
 2. `add "TITLE" --epic --goal "…" --ac "SUCCESS CRITERION"`.
 3. Break it down: `add "TITLE" --parent EPIC --goal "…" --ac "…" --req LOG-3 --group NAME`. The Architect refines this.
    - **Size.** Each task pays the same start: reading, tests, review. One task holds a whole module, best with 5 to 8
-     criteria. Put small changes to the same files into one task. Smaller is right only where the risk is
+     criteria, and at most one hour of work. Put small changes to the same files into one task. Smaller is right only where the risk is
      high or the result is needed early.
    - **Groups.** A group test costs about the same for one small task as for four. Group small tasks that can be tried
      together.
@@ -54,6 +62,33 @@ proposed with the user: `approve ID --parent EPIC`, or `cancel`. A true and usef
 Propose one sentence as the goal, the groups that reach it, and the steps by which the user will try the result. If
 there is nothing to try, choose a different cut. After their yes: `sprint plan "GOAL" --group NAME --try "STEP"`; a
 group needed later: `sprint extend --group NAME`.
+
+**A sprint lasts two hours** (`sprint_minutes`), from the plan to the close. Choose what fits with a quarter of the time in reserve: the
+groups' tests and the showing belong to it. `board`, `next` and `wait` say how much is left. After that nothing new starts.
+What was begun is partially complete: the close asks for the reason, sends the task to the Architect for analysis, and the
+next sprint carries it over by itself. Don't extend the time.
+
+## Does the work still fit?
+
+Ask it **at the plan, after the Architect, when the first screen or part is there, after an hour, and at the close**, and write
+the answer in two or three lines for the user:
+
+1. Does it lead to the project's goal and to the goal of this sprint? What would the user try today?
+2. Does it match what they approved: decisions, screens, the prototype? Look at pictures side by side yourself, don't ask an
+   agent whether it fits. Show the first screen of a kind to the user before the others begin.
+3. Is each role's work in proportion? Look at everybody, not only the developers:
+
+| Role | Too strict | Too lenient |
+|---|---|---|
+| You | prompts with extra wishes, many agents that wait for each other | no look at the result, bad news told late or not at all |
+| Architect | criteria for rare cases | large tasks, no word about approved screens |
+| TDD | tests of every value, tests that force a mechanism | a fake part that accepts anything |
+| Developer | mechanisms nobody asked for | not tried once as a user would |
+| Reviewer | returns for what can wait | pictures not compared, normal way not played |
+| QA | all tests for every task, scenarios that never find anything | faults that the user meets first |
+
+Correct it at once: a note to the running task, or a change of the prompt at the close. Tell the user separately what
+**works** and what **looks as approved**; "finished" means both. Pass on every line that begins with "Doesn't fit:".
 
 ## Running the work
 
@@ -99,8 +134,11 @@ work go on.
    - what went well, where work came back and why, what slipped through review or QA;
    - cost by role and per criterion, for small, medium and large tasks; whether the sizes were right;
    - contexts that ended above 200,000 tokens, and caches that were lost;
+   - for each partially complete task what kept it, and for each role whether it was too strict or too lenient, with an
+     example;
+   - whether the prototype shows what the product shows now;
    - at most three changes to the process, for the `improve` skill.
-3. `sprint close`; unfinished tasks need a decision: `--unfinished "…"`.
+3. `sprint close`, with `--partly ID "WHY"` for each begun task that isn't finished.
 
 ## Releasing
 

@@ -29,6 +29,7 @@ Expected: the second computer says who is writing, and its mark is not stored.
 - Together they name every criterion of the group.
 - At the stage MVP: the normal way from end to end, in few scenarios. At "full" also the wrong input, interruption and
   repetition that users meet often. Rare cases only at "polish".
+- One scenario of the group compares its screens with the prototype, side by side.
 - Give exact input and a result two people would judge alike. Ask of each: what would I see if it were broken?
   If the same, it proves nothing.
 - Whatever a shell can do and compare is **runnable**, because every test repeats it: a block `` ```sh `` with the
@@ -65,5 +66,8 @@ Commit, `task --as qa submit ID`, and wait if it goes to review. For scripts it 
      `--to architect` if the criterion is wrong. For a regression test return the entry; each defect becomes a task.
    - `hold ID --until "user:THE STEPS AND WHAT TO LOOK FOR"` for what needs a person, after all the others.
    - What you couldn't run is not a pass: say which and why, and `unclaim` the entry.
+
+With each result of a test say what your scenarios cost and found: which ones found nothing that others hadn't, and what the
+user met that none of them looked for. Propose to drop the first and to add the second.
 
 A gap in the scenarios: `task --as qa add "TITLE" --about "CRITERION OR DEFECT"`.
