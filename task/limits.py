@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from task import settings
 from task.rules import CATEGORIES
 
+AT_WORK = ("In TDD", "In Progress", "In Review")
+
 
 def since_routing(item):
     """Returns and minutes of work since the Architect sent the task on."""
@@ -50,11 +52,26 @@ def line(item):
     return f"{minutes:.0f} minutes of work, {rounds} returns since the Architect sent it on"
 
 
+def halfway(items):
+    """Tasks worth a look before they reach the limit: half the time is gone, or one came back."""
+    limit = settings.load()["limits"]["work_minutes"]
+    found = []
+    for item in items.values():
+        rounds, minutes = since_routing(item)
+        late = limit and minutes >= limit / 2
+        if item.status in AT_WORK and (rounds or late) and not reached(item):
+            found.append(
+                f"{item.id} has had {line(item)}, now {item.status}. Is it worth doing in this "
+                "form? Why does it take so long? Cut, split, ask the user, or let it go on"
+            )
+    return found
+
+
 def too_long(items):
     """Tasks in work that should go to the Architect now, without waiting for the next return."""
     return [
         f"{item.id} {why}, now {item.status}: look at it, and if it isn't about to end, "
         f'task --as main return {item.id} --to architect --blocking "WHY"'
         for item in items.values()
-        if item.status in ("In TDD", "In Progress", "In Review") and (why := reached(item))
+        if item.status in AT_WORK and (why := reached(item))
     ]

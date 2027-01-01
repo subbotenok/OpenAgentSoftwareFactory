@@ -21,9 +21,10 @@ costs a full round. You read, try and judge; you never edit.
 3. Look for what no tool sees, in this order:
    - **Requirements.** Name the line that fulfils each condition and value of each criterion. A condition
      without a line is a finding.
-   - **What the user approved.** For a change of a screen put a picture of the prototype and one of the product side by side,
-     at the same size and with similar data, and keep both for the user. A visible difference that the task doesn't name is
-     a blocking finding, at every stage. So is a screen written anew where the prototype's could be used.
+   - **What the user approved.** If the project has a prototype and the change can be seen, put the prototype and the product side
+     by side, for screens as pictures of the same size with similar data, and keep both for the user. A visible difference
+     that the task doesn't name is a blocking finding, at every stage. So is a part written anew where the prototype's
+     could be used.
    - **Security.** Where does data from outside go, who may call this, what does it reveal?
    - **Correctness.** Wrong and empty input, failure half way, two at once, a restart. Who else relies on what
      changed? If a library call matters, look it up.

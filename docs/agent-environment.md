@@ -133,16 +133,17 @@ common negative ones, and only then the refinement of those negative scenarios."
 The stage stands on the epic, and a task can have its own. `task show` prints it with its meaning to every agent, and
 `task route` refuses work at `layout`. The user's yes leads to the next stage. Without a stage everything is as before.
 
-**The approved prototype is the base of the product.** Decided by the owner on 2027-01-01, after an alpha whose screens had been
-written from scratch and looked much poorer than the prototype they had approved ([lessons](lessons-2027-01-01.md)).
+**The approved prototype is the base of the product.** Decided by the owner on 2027-01-01, after a first version whose screens
+had been written from scratch and looked much poorer than the prototype they had approved.
 
-- The prototype shows the current version's screens, with invented data. Its screens are the same files as the product's;
-  only the scripts with invented data are its own.
-- A visible change is made there first, as a small and aimed one, and goes into the product after the owner's yes. A
-  screen laid out anew is a new prototype first.
+- The prototype shows what the user sees in the current version, with invented data: screens, or for a program without them
+  sample calls, output and files. Its parts are the same files as the product's; only the scripts with invented data
+  are its own.
+- A visible change is made there first, as a small and aimed one, and goes into the product after the owner's yes. What
+  is laid out anew is a new prototype first.
 - Alpha, beta and what follows develop the same code. Writing it anew between them needs a very strong reason.
 
-`factory.toml` names the prototype, and `task show` tells every agent. That a screen looks as approved is judged by the
+`factory.toml` names the prototype, and `task show` tells every agent; a project without one leaves the line out. That the result looks as approved is judged by the
 Reviewer with pictures side by side, and by the owner; no tool checks it.
 
 **Every role asks whether its work still fits** the goal of the project, the goal of the sprint and what the owner approved, at its
@@ -282,6 +283,9 @@ Two rules keep the loop honest:
   finding alone?" Minor remarks are recorded and looked at in the sprint evaluation.
 - **A task that is stuck gets more help each time**, as below.
 
+- **A long or complex task is reviewed in the middle of the sprint** (owner, 2027-01-01). After half of `work_minutes`, or after
+  one return, `wait` and `board` name it, and the Main Agent asks: is it worth doing in this form, why does it take so
+  long, should it be split, can the owner settle it in a minute?
 - **A task that comes back too often or takes too long goes to the Architect** (`returns`, 2, and `work_minutes`, 60,
   in `factory.toml`; both count from the last time the Architect sent it on). Then the way is wrong, not the last
   repair: the Architect cuts, splits or simplifies it. Conflicts with other tasks at the join don't count, nor does
@@ -296,9 +300,6 @@ Two rules keep the loop honest:
         |  the same finding comes back again
         v
    Architect: is the task itself wrong?
-        |  cannot resolve it
-        v
-   second Architect, fresh context
         |  cannot resolve it
         v
    User Refinement Needed
@@ -362,8 +363,8 @@ also move a task to Opus (section 6).
 Before routing a task, the Architect answers: Does it serve the epic? Does it fit the architecture?
 Can each criterion be checked by someone who hasn't talked to us? Is anything it depends on missing?
 Can one agent finish it? A "no" leads to a rewrite, a split, a new dependency or a hold. If the
-Architect cannot settle a question, a second Architect with a fresh context tries. Only then does it
-come to you.
+Architect cannot settle a question, or your short answer saves long work, it comes to you at once
+(owner, 2027-01-01; before, a second Architect looked first).
 
 ### TDD Developer: tests that say what they prove
 
@@ -658,7 +659,7 @@ scripts are code, so they pass static analysis and the Reviewer like any other.
 ## 12. Sprints
 
 A sprint is a chosen set of tasks, carried through to the end and then evaluated. It lasts
-at most two hours (`sprint_minutes`, owner, 2027-01-01), counted from `sprint plan`; there are no estimates and no
+at most `sprint_minutes` of `factory.toml` (two hours by default, 0 for no limit; owner, 2027-01-01), counted from `sprint plan`; there are no estimates and no
 meetings. It ends when its goal is reached or the time is over. After that no development can be claimed; work in hand is
 handed in or given back.
 

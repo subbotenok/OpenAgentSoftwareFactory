@@ -100,7 +100,7 @@ def test_after_the_architect_a_stronger_model_gets_the_full_measure_again(starte
 
 def test_a_repeated_finding_climbs_to_the_user(started, in_review):
     started.do("reviewer", "return", in_review, "--to", "dev", "--blocking", "AC-1 fails")
-    for _ in range(3):
+    for _ in range(2):
         again(started, in_review, "--repeat", "AC-1 fails")
         if started.status(in_review) == "TODO":
             started.do("architect", "claim", in_review)

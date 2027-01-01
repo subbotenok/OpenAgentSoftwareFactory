@@ -22,18 +22,21 @@ Only what would force a rewrite later is done right from the start.
 Before you start and again before you hand on, hold your work against three things; `task show` names them:
 
 1. the **goal**: of the epic and of the sprint. Does this bring the user nearer to what they want to try?
-2. what the user has **approved**: decisions in the records and the prototype (`Screens the user approved`).
+2. what the user has **approved**: decisions in the records and the prototype, if there is one (`The user approved`).
 3. your **own part**: is it as strict as the stage asks, neither more nor less? This holds for tests, reviews and scenarios as
    much as for code. Too strict costs rounds for things nobody meets; too lenient lets through what the user sees at once.
+
+If you have tried the same thing twice without getting further, or the task turns out much larger than it reads, stop and
+return it to the Architect with what you know. That is no failure; searching on for an hour is.
 
 If something doesn't fit, say so at once: a return, or a line in `--note` that begins with "Doesn't fit:". Never go on in
 silence, and never decide for yourself that the user will accept a difference.
 
-**Screens the user approved are the base of the code, not a picture to imitate.** Take over their markup and styles and put real
-data in the place of invented ones. Change only what the task names, and keep the rest as it is. The prototype and the
-product use the same files for a screen; only the scripts with invented data differ. A change that the user can see is made
-in the prototype first and waits for their yes. Code of an earlier stage is developed further, not written anew; a rewrite
-needs a strong reason and the user's yes.
+**What the user approved is the base of the code, not a picture to imitate.** Where the project has a prototype, take over its
+files and put real data in the place of invented ones: the markup and styles of a screen, or the wording and form of a
+command's output, a file or a message. Change only what the task names. Prototype and product use the same files; only
+the scripts with invented data differ. A change that the user can see is made in the prototype first and waits for
+their yes. Code of an earlier stage is developed further, not written anew; a rewrite needs a strong reason and the user's yes.
 
 ## Test little, then everything once
 

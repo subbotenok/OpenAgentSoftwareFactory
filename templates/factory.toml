@@ -22,7 +22,7 @@ tests = ["tests"]
 requirements = "docs/requirements.md"
 documents = ["docs"]
 scenarios = "qa/scenarios"
-# prototype = "prototype"  # the screens as the user approved them; every agent is told
+# prototype = "prototype"  # what the user approved, such as screens or sample output; agents are told
 
 [environments]  # test environments, one user at a time; docs/testing.md says how to deploy to them
 names = []

@@ -5,8 +5,7 @@ from datetime import UTC, datetime
 from task import limits, settings, store
 from task.rules import CLOSED, DEVELOPMENT, Refused
 
-AT_WORK = ("In TDD", "In Progress", "In Review")
-BEGUN = (*AT_WORK, *DEVELOPMENT, "Ready for Review")
+BEGUN = (*limits.AT_WORK, *DEVELOPMENT, "Ready for Review")
 
 
 def current(items):
@@ -74,7 +73,7 @@ def close(items, args):
         item for item in items.values()
         if item.meta.get("group") in now.meta["groups"] and item.status not in (*CLOSED, "Split")
     ]  # fmt: skip
-    if busy := [item.id for item in left if item.status in AT_WORK]:
+    if busy := [item.id for item in left if item.status in limits.AT_WORK]:
         raise Refused(f"still at work: {', '.join(busy)}; let them hand in, or unclaim them")
     begun = {i.id: i for i in left if i.status in BEGUN and limits.total_minutes(i) > 0}
     why = dict(args.partly)
